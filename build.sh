@@ -7,7 +7,7 @@ APP="build/WhatsLock.app"
 rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
-FLAGS=(-O -swift-version 5 -module-name WhatsLock)
+FLAGS=(-O -swift-version 5 -module-name WhatsLock ${SWIFT_FLAGS:-})
 for arch in arm64 x86_64; do
   echo "→ $arch derleniyor…"
   swiftc "${FLAGS[@]}" -target "$arch-apple-macos13.0" -o "build/WhatsLock-$arch" Sources/*.swift

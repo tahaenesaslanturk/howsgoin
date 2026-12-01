@@ -32,6 +32,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         if !PasswordStore.hasPassword { showPasswordWindow(.create) }
+        if !Permissions.accessibility { Permissions.requestAccessibility() }
+        if !Permissions.screenRecording { Permissions.requestScreenRecording() }
+        #if WHATSLOCK_DEBUG
+        DebugDump.install()
+        #endif
     }
 
     private func refreshIcon() {
@@ -115,12 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             let view = SettingsView(onChangePassword: { [weak self] in self?.showPasswordWindow(.change) })
             let w = makeWindow(title: "WhatsLock Ayarları", content: view)
             w.level = .normal
-            NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: w, queue: .main) { _ in
-                MainActor.assumeIsolated { LockController.shared.showGuides = false }
-            }
             settingsWindow = w
         }
-        lock.showGuides = true
         present(settingsWindow!)
     }
 

@@ -6,7 +6,10 @@ import AppKit
 final class OverlayPanel: NSPanel {
     let unlockView: UnlockView
     private let dimView = NSView()
+    private var card: NSView?
     private var appliedDim: Double = -1
+    private var backdropApplied = false
+    private static let lockRadius = 48
 
     init(controller: LockController) {
         unlockView = UnlockView(controller: controller)
@@ -39,14 +42,34 @@ final class OverlayPanel: NSPanel {
         dimView.wantsLayer = true
         dimView.autoresizingMask = [.width, .height]
 
-        root.addSubview(blur)
+        if Backdrop.available {
+            backgroundColor = NSColor(white: 0.5, alpha: 0.04) // bulanıklık pencere sunucusundan gelir
+        } else {
+            root.addSubview(blur)
+        }
         root.addSubview(dimView)
-        root.addSubview(unlockView)
+
+        // Formun arkasında okunaklılık için koyu, yuvarlak köşeli kart
+        let card = NSVisualEffectView()
+        card.material = .hudWindow
+        card.blendingMode = .withinWindow
+        card.state = .active
+        card.wantsLayer = true
+        card.layer?.cornerRadius = 18
+        card.layer?.masksToBounds = true
+        card.translatesAutoresizingMaskIntoConstraints = false
         unlockView.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(unlockView)
+        root.addSubview(card)
         NSLayoutConstraint.activate([
-            unlockView.centerXAnchor.constraint(equalTo: root.centerXAnchor),
-            unlockView.centerYAnchor.constraint(equalTo: root.centerYAnchor),
+            card.centerXAnchor.constraint(equalTo: root.centerXAnchor),
+            card.centerYAnchor.constraint(equalTo: root.centerYAnchor),
+            unlockView.leadingAnchor.constraint(equalTo: card.leadingAnchor, constant: 32),
+            unlockView.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -32),
+            unlockView.topAnchor.constraint(equalTo: card.topAnchor, constant: 28),
+            unlockView.bottomAnchor.constraint(equalTo: card.bottomAnchor, constant: -24),
         ])
+        self.card = card
         contentView = root
         blur.frame = root.bounds
         dimView.frame = root.bounds
@@ -57,6 +80,10 @@ final class OverlayPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 
     func applyAppearance() {
+        if !backdropApplied, Backdrop.available {
+            backdropApplied = Backdrop.apply(to: self, radius: Self.lockRadius)
+        }
+        card?.isHidden = unlockView.isCompact
         let dim = Prefs.dimAmount
         guard dim != appliedDim else { return }
         appliedDim = dim
@@ -83,6 +110,7 @@ final class UnlockView: NSView {
     private let forgotButton = NSButton()
     private let errorLabel = NSTextField(labelWithString: "")
     private var compact = false
+    var isCompact: Bool { compact }
 
     init(controller: LockController) {
         self.controller = controller

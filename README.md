@@ -3,9 +3,9 @@
 macOS'taki yerel **WhatsApp** uygulaması için menü çubuğu yardımcısı:
 
 - **Kilit:** WhatsApp pencerelerini güçlü bir bulanıklıkla kaplar. Kilidi açmak için WhatsLock şifresi ya da Touch ID gerekir.
-- **Sohbet gizliliği:** Kilit açıkken de seçtiğin bölgeler (sohbet listesi, sohbet başlığı, mesajlar, yazma alanı) bulanık kalır. Fareyle üzerine geldiğin kısım net görünür, ⌃ Control basılı tutunca pencerenin tamamı açılır. Tıklamalar WhatsApp'a geçer, uygulamayı normal kullanırsın.
+- **Sohbet gizliliği (WhatsApp Web gizlilik eklentileri gibi):** Kilit açıkken her mesaj balonu, kişi/grup adı, profil fotoğrafı ve son mesaj önizlemesi **tek tek** bulanıklaşır. Fareyle üzerine geldiğin öğe açılır. ⌃ Control basılı tutunca hepsi görünür. Tıklamalar WhatsApp'a geçer, uygulamayı normal kullanırsın.
 
-WhatsApp'ın kendisine dokunmaz, enjeksiyon ya da yama yapmaz. Ekran Kaydı ve Erişilebilirlik izni de gerektirmez.
+WhatsApp'ın kendisine dokunmaz, enjeksiyon ya da yama yapmaz. Öğelerin yerleri macOS **Erişilebilirlik** arayüzünden okunur; metin içerikleri okunmaz, yalnızca konumlar alınır. Bulanıklık, pencere sunucusunun gerçek Gauss bulanıklığıdır (CSS `backdrop-filter: blur` gibi). Ekran görüntüsü alınmaz, **Ekran Kaydı izni gerekmez**.
 
 ## Kurulum
 
@@ -37,16 +37,23 @@ Yalnızca derlemek için `./build.sh` yeterli; çıktısı `build/WhatsLock.app`
 - WhatsApp açıldığında ve WhatsLock başladığında her zaman kilitli gelir
 - İsteğe bağlı: kilitlenince WhatsApp'ı gizle (Mission Control ve Exposé önizlemelerinde de görünmez)
 
-### Bulanıklaştırılacak bölgeleri ayarlama
+### Neyin bulanıklaşacağını seçme
 
-Ayarlar → **Sohbet gizliliği** kısmından her bölgeyi ayrı ayrı açıp kapatabilirsin:
+Ayarlar → **Sohbet gizliliği**:
 
-- Sohbet listesi (kişiler, son mesaj önizlemeleri)
-- Sohbet başlığı (kişi adı ve fotoğrafı)
-- Mesajlar
+- Sohbetteki mesajlar (her balon ayrı)
+- Son mesaj önizlemeleri
+- Kişi ve grup adları (sohbet başlığı dahil)
+- Profil fotoğrafları
 - Mesaj yazma alanı (varsayılan olarak açık, yazdığını görebilmen için)
+- Bulanıklık miktarı (4 ile 40 arası)
+- Fareyle üzerine gelince o öğeyi göster / fare WhatsApp üzerindeyken tümünü göster / ⌃ Control ile tümünü göster
 
-Ayarlar penceresi açıkken bölgeler WhatsApp üzerinde yeşil kesik çizgilerle gösterilir. **Bölge sınırları** kaydırıcılarıyla (sohbet listesi genişliği, başlık ve yazma alanı yüksekliği) kendi WhatsApp yerleşimine hizalayabilirsin. Fareyle açılan alanın boyutu Küçük, Orta ya da Büyük olabilir. Açılan alan, imlecin bulunduğu bölgeyle sınırlıdır; sohbet listesindeyken mesajlar açılmaz.
+WhatsApp'ın yarı saydam üst ve alt çubuklarının altından geçen içerik de bulanık kalır. Başlık, arama kutusu ve düğmeler ise net ve kullanılabilir kalır. Kaydırırken ve sohbet değiştirirken, öğe konumları güncellenene kadar ilgili alanın tamamı kısa süre bulanık tutulur.
+
+**İzin:** Öğe bazlı bulanıklık için Sistem Ayarları → Gizlilik ve Güvenlik → **Erişilebilirlik** bölümünde WhatsLock'u aç. İzin yokken ya da WhatsApp'ın yapısı tanınmazsa güvenli tarafta kalınır ve pencerenin tamamı bulanıklaşır.
+
+**Performans:** Tarama sakinken saniyede yaklaşık bir kez yapılır. Kaydırma ve tıklamadan sonra kısa süre hızlanır; WhatsApp yeni içerik bildirdiğinde de hemen yapılır. Ölçülen ek yük: WhatsLock yaklaşık %3, WhatsApp'a yaklaşık %3-4.
 
 ## Güvenlik notları
 
@@ -56,7 +63,7 @@ Ayarlar penceresi açıkken bölgeler WhatsApp üzerinde yeşil kesik çizgilerl
 - Menüden çıkmak şifre ister. Uygulama zorla kapatılırsa LaunchAgent onu birkaç saniye içinde yeniden açar ve kilitli başlatır.
 - Kilit ekranı WhatsApp öndeyken klavye odağını alır, şifreyi hemen yazabilirsin.
 
-**Sınırlar:** WhatsLock bir görsel kalkandır, WhatsApp verilerini şifrelemez. Mac oturumuna ve Terminal'e erişimi olan biri LaunchAgent'ı durdurabilir. Asıl koruma için Mac oturumunu da kilitle. Bildirim önizlemeleri macOS Bildirim Merkezi'nden geldiği için kapsanmaz: WhatsApp → Ayarlar → Bildirimler → "Önizlemeyi göster" seçeneğini kapat. Bölgeler pencere geometrisine göre tanımlıdır; WhatsApp yerleşimi değişirse sınırları ayarlardan yeniden hizala.
+**Sınırlar:** WhatsLock bir görsel kalkandır, WhatsApp verilerini şifrelemez. Mac oturumuna ve Terminal'e erişimi olan biri LaunchAgent'ı durdurabilir. Asıl koruma için Mac oturumunu da kilitle. Bildirim önizlemeleri macOS Bildirim Merkezi'nden geldiği için kapsanmaz: WhatsApp → Ayarlar → Bildirimler → "Önizlemeyi göster" seçeneğini kapat. Öğe tanıma WhatsApp'ın arayüz kimliklerine dayanır (`WAMessageBubbleTableViewCell`, `ChatListView_TableView` vb.). Büyük bir WhatsApp güncellemesi bunları değiştirirse pencerenin tamamı bulanıklaşır; içerik açığa çıkmaz.
 
 ## Yapı
 
@@ -65,7 +72,11 @@ Sources/
   AppDelegate.swift     menü çubuğu, kısayollar, pencereler
   LockController.swift  kilit durumu, otomatik kilit tetikleyicileri, pencere takibi
   OverlayPanel.swift    kilit ekranı (bulanıklık + şifre/Touch ID)
-  PrivacyPanel.swift    kilit açıkken bölge bulanıklığı + fareyle gösterme
+  ElementScanner.swift  Erişilebilirlik ağacından mesaj/isim/foto/önizleme konumları
+  PrivacyPanel.swift    öğe başına bulanıklık pencerelerini taşıyan katman
+  Backdrop.swift        pencere sunucusu Gauss bulanıklığı
+  Permissions.swift     Erişilebilirlik izni
+  DebugDump.swift       yalnızca tanılama derlemesi (SWIFT_FLAGS="-D WHATSLOCK_DEBUG")
   WhatsApp.swift        WhatsApp sürecini ve pencerelerini bulma
   PasswordStore.swift   PBKDF2 + Anahtar Zinciri
   Biometrics.swift      Touch ID / Mac sahibi doğrulaması

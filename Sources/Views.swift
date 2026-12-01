@@ -99,66 +99,56 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.hideWhenLocked) private var hideWhenLocked = false
     @AppStorage(Prefs.Key.dimAmount) private var dimAmount = 0.25
     @AppStorage(Prefs.Key.privacyBlur) private var privacyBlur = true
-    @AppStorage(Prefs.Key.blurChatList) private var blurChatList = true
-    @AppStorage(Prefs.Key.blurHeader) private var blurHeader = true
     @AppStorage(Prefs.Key.blurMessages) private var blurMessages = true
+    @AppStorage(Prefs.Key.blurPreviews) private var blurPreviews = true
+    @AppStorage(Prefs.Key.blurNames) private var blurNames = true
+    @AppStorage(Prefs.Key.blurPhotos) private var blurPhotos = true
     @AppStorage(Prefs.Key.blurComposer) private var blurComposer = false
+    @AppStorage(Prefs.Key.blurRadius) private var blurRadius = 14.0
     @AppStorage(Prefs.Key.revealOnHover) private var revealOnHover = true
-    @AppStorage(Prefs.Key.revealSize) private var revealSize = 1
+    @AppStorage(Prefs.Key.revealAllOnAppHover) private var revealAllOnAppHover = false
     @AppStorage(Prefs.Key.revealWithControl) private var revealWithControl = true
-    @AppStorage(Prefs.Key.splitX) private var splitX = 430.0
-    @AppStorage(Prefs.Key.headerHeight) private var headerHeight = 64.0
-    @AppStorage(Prefs.Key.composerHeight) private var composerHeight = 64.0
+    @State private var axGranted = Permissions.accessibility
 
     var onChangePassword: () -> Void
 
     var body: some View {
         Form {
             Section {
-                Toggle("Kilit açıkken sohbetleri ve mesajları bulanıklaştır", isOn: $privacyBlur)
+                Toggle("Kilit açıkken bulanıklaştır", isOn: $privacyBlur)
                 Group {
-                    Toggle("Sohbet listesi (kişiler, son mesaj önizlemeleri)", isOn: $blurChatList)
-                    Toggle("Sohbet başlığı (kişi adı ve fotoğrafı)", isOn: $blurHeader)
-                    Toggle("Mesajlar", isOn: $blurMessages)
+                    Toggle("Sohbetteki mesajlar", isOn: $blurMessages)
+                    Toggle("Son mesaj önizlemeleri", isOn: $blurPreviews)
+                    Toggle("Kişi ve grup adları", isOn: $blurNames)
+                    Toggle("Profil fotoğrafları", isOn: $blurPhotos)
                     Toggle("Mesaj yazma alanı", isOn: $blurComposer)
                 }
                 .padding(.leading, 16)
                 .disabled(!privacyBlur)
-                Toggle("Fareyle üzerine gelince o kısmı göster", isOn: $revealOnHover)
-                    .disabled(!privacyBlur)
-                Picker("Gösterilen alan", selection: $revealSize) {
-                    Text("Küçük").tag(0)
-                    Text("Orta").tag(1)
-                    Text("Büyük").tag(2)
+                LabeledContent("Bulanıklık miktarı") {
+                    Slider(value: $blurRadius, in: 4...40, step: 1)
+                    Text("\(Int(blurRadius))").monospacedDigit().frame(width: 28, alignment: .trailing)
                 }
-                .pickerStyle(.segmented)
-                .disabled(!privacyBlur || !revealOnHover)
-                Toggle("⌃ Control basılıyken tamamını göster", isOn: $revealWithControl)
+                .disabled(!privacyBlur)
+                Toggle("Fareyle üzerine gelince o öğeyi göster", isOn: $revealOnHover)
                     .disabled(!privacyBlur)
+                Toggle("Fare WhatsApp üzerindeyken tümünü göster", isOn: $revealAllOnAppHover)
+                    .disabled(!privacyBlur)
+                Toggle("⌃ Control basılıyken tümünü göster", isOn: $revealWithControl)
+                    .disabled(!privacyBlur)
+                if !axGranted {
+                    HStack {
+                        Label("Öğe bazlı bulanıklık için Erişilebilirlik izni gerekli. İzin yokken pencerenin tamamı bulanıklaşır.",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange).font(.callout)
+                        Spacer()
+                        Button("İzin ver") { Permissions.requestAccessibility() }
+                    }
+                }
             } header: {
                 Text("Sohbet gizliliği")
             } footer: {
                 Text("Kısayol ⌃⌥⌘B ile hızlıca aç/kapat. Tıklamalar WhatsApp'a geçer, uygulamayı normal kullanırsın.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-            Section {
-                LabeledContent("Sohbet listesi genişliği") {
-                    Slider(value: $splitX, in: 0...1000, step: 2)
-                    Text("\(Int(splitX)) pt").monospacedDigit().frame(width: 56, alignment: .trailing)
-                }
-                LabeledContent("Başlık yüksekliği") {
-                    Slider(value: $headerHeight, in: 0...200, step: 1)
-                    Text("\(Int(headerHeight)) pt").monospacedDigit().frame(width: 56, alignment: .trailing)
-                }
-                LabeledContent("Yazma alanı yüksekliği") {
-                    Slider(value: $composerHeight, in: 0...200, step: 1)
-                    Text("\(Int(composerHeight)) pt").monospacedDigit().frame(width: 56, alignment: .trailing)
-                }
-                Button("Varsayılana döndür") { splitX = 430; headerHeight = 64; composerHeight = 64 }
-            } header: {
-                Text("Bölge sınırları")
-            } footer: {
-                Text("Bu pencere açıkken bölgeler WhatsApp üzerinde yeşil çizgilerle gösterilir; kaydırıcılarla WhatsApp'ın yerleşimine hizala.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Otomatik kilit") {
@@ -192,7 +182,7 @@ struct SettingsView: View {
             }
             Section("Görünüm") {
                 HStack {
-                    Text("Ek karartma")
+                    Text("Kilit ekranı karartması")
                     Slider(value: $dimAmount, in: 0...0.95)
                     Text("%\(Int(dimAmount * 100))").monospacedDigit().frame(width: 40, alignment: .trailing)
                 }
@@ -205,5 +195,8 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 500, height: 720)
+        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
+            axGranted = Permissions.accessibility
+        }
     }
 }
