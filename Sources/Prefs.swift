@@ -19,6 +19,10 @@ enum Prefs {
         static let blurNames = "blurNames"
         static let blurPhotos = "blurPhotos"
         static let blurComposer = "blurComposer"
+        static let blurMedia = "blurMedia"
+        static let noDelay = "noDelay"
+        static let openWebOnLaunch = "openWebOnLaunch"
+        static let lockNativeApp = "lockNativeApp"
         static let blurRadius = "blurRadius"
         static let revealOnHover = "revealOnHover"
         static let revealAllOnAppHover = "revealAllOnAppHover"
@@ -43,7 +47,11 @@ enum Prefs {
             Key.blurNames: true,
             Key.blurPhotos: true,
             Key.blurComposer: false,
-            Key.blurRadius: 14.0,
+            Key.blurMedia: true,
+            Key.noDelay: false,
+            Key.openWebOnLaunch: true,
+            Key.lockNativeApp: false,
+            Key.blurRadius: 8.0,
             Key.revealOnHover: true,
             Key.revealAllOnAppHover: false,
             Key.revealWithControl: true,
@@ -66,16 +74,21 @@ enum Prefs {
     static var revealOnHover: Bool { d.bool(forKey: Key.revealOnHover) }
     static var revealAllOnAppHover: Bool { d.bool(forKey: Key.revealAllOnAppHover) }
     static var revealWithControl: Bool { d.bool(forKey: Key.revealWithControl) }
-    static var blurRadius: Int { max(2, Int(d.double(forKey: Key.blurRadius).rounded())) }
+    static var blurRadius: Int { min(30, max(2, Int(d.double(forKey: Key.blurRadius).rounded()))) }
+    static var noDelay: Bool { d.bool(forKey: Key.noDelay) }
+    static var openWebOnLaunch: Bool { d.bool(forKey: Key.openWebOnLaunch) }
+    /// Yerel WhatsApp uygulamasını da kilitle (varsayılan kapalı: WhatsLock yalnızca kendi Web penceresiyle ilgilenir)
+    static var lockNativeApp: Bool { d.bool(forKey: Key.lockNativeApp) }
 
-    static func blurs(_ kind: BlurItem.Kind) -> Bool {
-        switch kind {
-        case .bubble: d.bool(forKey: Key.blurMessages)
-        case .preview: d.bool(forKey: Key.blurPreviews)
-        case .name: d.bool(forKey: Key.blurNames)
-        case .photo: d.bool(forKey: Key.blurPhotos)
-        case .header: d.bool(forKey: Key.blurNames) || d.bool(forKey: Key.blurPhotos)
-        case .composer: d.bool(forKey: Key.blurComposer)
-        }
+    /// Web penceresinde etkin bulanıklık kategorileri
+    static var webCategories: [String] {
+        var c: [String] = []
+        if d.bool(forKey: Key.blurMessages) { c.append("msg") }
+        if d.bool(forKey: Key.blurPreviews) { c.append("preview") }
+        if d.bool(forKey: Key.blurNames) { c.append("name") }
+        if d.bool(forKey: Key.blurPhotos) { c.append("photo") }
+        if d.bool(forKey: Key.blurComposer) { c.append("input") }
+        if d.bool(forKey: Key.blurMedia) { c.append("media") }
+        return c
     }
 }

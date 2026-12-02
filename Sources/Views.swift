@@ -104,21 +104,25 @@ struct SettingsView: View {
     @AppStorage(Prefs.Key.blurNames) private var blurNames = true
     @AppStorage(Prefs.Key.blurPhotos) private var blurPhotos = true
     @AppStorage(Prefs.Key.blurComposer) private var blurComposer = false
-    @AppStorage(Prefs.Key.blurRadius) private var blurRadius = 14.0
+    @AppStorage(Prefs.Key.blurMedia) private var blurMedia = true
+    @AppStorage(Prefs.Key.noDelay) private var noDelay = false
+    @AppStorage(Prefs.Key.openWebOnLaunch) private var openWebOnLaunch = true
+    @AppStorage(Prefs.Key.lockNativeApp) private var lockNativeApp = false
+    @AppStorage(Prefs.Key.blurRadius) private var blurRadius = 8.0
     @AppStorage(Prefs.Key.revealOnHover) private var revealOnHover = true
     @AppStorage(Prefs.Key.revealAllOnAppHover) private var revealAllOnAppHover = false
     @AppStorage(Prefs.Key.revealWithControl) private var revealWithControl = true
-    @State private var axGranted = Permissions.accessibility
 
     var onChangePassword: () -> Void
 
     var body: some View {
         Form {
             Section {
-                Toggle("Kilit açıkken bulanıklaştır", isOn: $privacyBlur)
+                Toggle("Bulanıklaştırmayı etkinleştir", isOn: $privacyBlur)
                 Group {
                     Toggle("Sohbetteki mesajlar", isOn: $blurMessages)
                     Toggle("Son mesaj önizlemeleri", isOn: $blurPreviews)
+                    Toggle("Medya (fotoğraf, video, sesli mesaj, bağlantı önizlemesi)", isOn: $blurMedia)
                     Toggle("Kişi ve grup adları", isOn: $blurNames)
                     Toggle("Profil fotoğrafları", isOn: $blurPhotos)
                     Toggle("Mesaj yazma alanı", isOn: $blurComposer)
@@ -126,29 +130,27 @@ struct SettingsView: View {
                 .padding(.leading, 16)
                 .disabled(!privacyBlur)
                 LabeledContent("Bulanıklık miktarı") {
-                    Slider(value: $blurRadius, in: 4...40, step: 1)
-                    Text("\(Int(blurRadius))").monospacedDigit().frame(width: 28, alignment: .trailing)
+                    Slider(value: $blurRadius, in: 2...20, step: 1)
+                    Text("\(Int(min(20, blurRadius))) px").monospacedDigit().frame(width: 44, alignment: .trailing)
                 }
                 .disabled(!privacyBlur)
                 Toggle("Fareyle üzerine gelince o öğeyi göster", isOn: $revealOnHover)
                     .disabled(!privacyBlur)
-                Toggle("Fare WhatsApp üzerindeyken tümünü göster", isOn: $revealAllOnAppHover)
+                Toggle("Gecikmeden göster", isOn: $noDelay)
+                    .disabled(!privacyBlur || !revealOnHover)
+                Toggle("Fare pencere üzerindeyken tümünü göster", isOn: $revealAllOnAppHover)
                     .disabled(!privacyBlur)
                 Toggle("⌃ Control basılıyken tümünü göster", isOn: $revealWithControl)
                     .disabled(!privacyBlur)
-                if !axGranted {
-                    HStack {
-                        Label("Öğe bazlı bulanıklık için Erişilebilirlik izni gerekli. İzin yokken pencerenin tamamı bulanıklaşır.",
-                              systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange).font(.callout)
-                        Spacer()
-                        Button("İzin ver") { Permissions.requestAccessibility() }
-                    }
-                }
             } header: {
-                Text("Sohbet gizliliği")
+                Text("Sohbet gizliliği · WhatsApp Web penceresi")
             } footer: {
-                Text("Kısayol ⌃⌥⌘B ile hızlıca aç/kapat. Tıklamalar WhatsApp'a geçer, uygulamayı normal kullanırsın.")
+                Text("Bulanıklık sayfanın içinde öğelerin kendisine uygulanır; kaydırırken kaymaz. Kısayol ⌃⌥⌘B ile aç/kapat.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            Section("WhatsApp Web penceresi") {
+                Toggle("WhatsLock açılınca WhatsApp Web penceresini aç", isOn: $openWebOnLaunch)
+                Text("İlk açılışta telefondaki WhatsApp → Bağlı cihazlar → Cihaz bağla ile QR kodu okut. Oturum kalıcıdır.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("Otomatik kilit") {
@@ -171,7 +173,9 @@ struct SettingsView: View {
                     Text("30 dakika").tag(30)
                 }
                 Toggle("Uyku, ekran kilidi ve ekran koruyucuda kilitle", isOn: $lockOnSleep)
-                Toggle("Kilitlenince WhatsApp'ı gizle (Mission Control'de görünmez)", isOn: $hideWhenLocked)
+                Toggle("Yerel WhatsApp uygulamasını da kilitle", isOn: $lockNativeApp)
+                Toggle("Kilitlenince yerel WhatsApp uygulamasını gizle (Mission Control'de görünmez)", isOn: $hideWhenLocked)
+                    .disabled(!lockNativeApp)
             }
             Section("Kimlik doğrulama") {
                 Toggle("Touch ID ile açmaya izin ver", isOn: $useTouchID)
@@ -195,8 +199,6 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .frame(width: 500, height: 720)
-        .onReceive(Timer.publish(every: 2, on: .main, in: .common).autoconnect()) { _ in
-            axGranted = Permissions.accessibility
-        }
+
     }
 }

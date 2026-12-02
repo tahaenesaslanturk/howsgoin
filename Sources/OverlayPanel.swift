@@ -116,9 +116,17 @@ final class UnlockView: NSView {
         self.controller = controller
         super.init(frame: .zero)
 
-        icon.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: "Kilitli")
-        icon.symbolConfiguration = .init(pointSize: 40, weight: .semibold)
-        icon.contentTintColor = .white
+        // Uygulama simgesi (yoksa kilit sembolü)
+        if let appIcon = NSImage(named: "AppIcon") {
+            icon.image = appIcon
+            icon.imageScaling = .scaleProportionallyUpOrDown
+            icon.widthAnchor.constraint(equalToConstant: 76).isActive = true
+            icon.heightAnchor.constraint(equalToConstant: 76).isActive = true
+        } else {
+            icon.image = NSImage(systemSymbolName: "lock.fill", accessibilityDescription: "Kilitli")
+            icon.symbolConfiguration = .init(pointSize: 40, weight: .semibold)
+            icon.contentTintColor = .white
+        }
 
         titleLabel.font = .systemFont(ofSize: 22, weight: .semibold)
         titleLabel.textColor = .white

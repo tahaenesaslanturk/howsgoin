@@ -22,27 +22,16 @@ final class LockController {
     var onNeedsPasswordWindow: ((PasswordView.Mode) -> Void)?
 
     private var overlays: [CGWindowID: OverlayPanel] = [:]
-    private var privacyOverlays: [CGWindowID: PrivacyHost] = [:]
-    private let scanner = ElementScanner()
-    private var scannerRunning = false
-    private var axTrusted = false
-    private var axCheckedAt = Date.distantPast
-    private var monitors: [Any] = []
-    /// Kaydırma / sohbet değiştirme sırasında öğe konumları güncellenene kadar ilgili alanın tamamı bulanık tutulur.
-    private var guardUntil = Date.distantPast
-    private var guardPoint = NSPoint.zero
-    private var guardIsClick = false
-    private var idleTicks = 0
-    private var lastMouse = NSPoint(x: -1, y: -1)
-    private var lastFlags: NSEvent.ModifierFlags = []
-    private var lastScanTime: Date?
-    /// Son bilinen WhatsApp pencere çerçeveleri (fare/kaydırma olaylarını süzmek için)
-    private var waFrames: [NSRect] = []
 
+    /// WhatsLock'un kendi WhatsApp Web penceresi (AppDelegate bağlar).
+    var webIsVisible: () -> Bool = { false }
+    var webIsKey: () -> Bool = { false }
 
     /// Önbelleğe alınmış WhatsApp süreci (başlatma/kapanma bildirimleriyle güncellenir).
     private var cachedWhatsApp: NSRunningApplication?
+    /// Yerel WhatsApp uygulaması — yalnızca "Yerel WhatsApp uygulamasını da kilitle" açıksa dikkate alınır.
     private var whatsApp: NSRunningApplication? {
+        guard Prefs.lockNativeApp else { return nil }
         if let a = cachedWhatsApp, !a.isTerminated { return a }
         cachedWhatsApp = nil
         return nil
@@ -76,10 +65,17 @@ final class LockController {
 
         on(NSWorkspace.didActivateApplicationNotification) { [weak self] n in self?.appActivated(app(n)) }
         on(NSWorkspace.didLaunchApplicationNotification) { [weak self] n in
-            if WhatsApp.isWhatsApp(app(n)) { self?.cachedWhatsApp = app(n); self?.lock(.whatsappLaunch); self?.tick() }
+            if WhatsApp.isWhatsApp(app(n)) {
+                self?.cachedWhatsApp = app(n)
+                if Prefs.lockNativeApp { self?.lock(.whatsappLaunch); self?.tick() }
+            }
         }
         on(NSWorkspace.didTerminateApplicationNotification) { [weak self] n in
-            if WhatsApp.isWhatsApp(app(n)) { self?.cachedWhatsApp = nil; self?.lock(.whatsappQuit); self?.tick() }
+            if WhatsApp.isWhatsApp(app(n)) {
+                self?.cachedWhatsApp = nil
+                if Prefs.lockNativeApp { self?.lock(.whatsappQuit) }
+                self?.tick()
+            }
         }
         on(NSWorkspace.didUnhideApplicationNotification) { [weak self] n in
             if WhatsApp.isWhatsApp(app(n)) { self?.tick() }
@@ -132,11 +128,12 @@ final class LockController {
         failedAttempts = 0
         lockoutUntil = nil
         wantsFocus = false
-        tick() // gizlilik katmanı kilit katmanının yerini anında alır
+        let fromWeb = webIsKey()
+        tick()
         NSLog("WhatsLock: kilit açıldı")
         onStateChange?()
 
-        if let wa = whatsApp {
+        if !fromWeb, let wa = whatsApp {
             wa.unhide()
             wa.activate()
         }
@@ -235,8 +232,8 @@ final class LockController {
 
     private func appActivated(_ app: NSRunningApplication?) {
         guard let app else { return }
-        if WhatsApp.isWhatsApp(app) {
-            cachedWhatsApp = app
+        if WhatsApp.isWhatsApp(app) { cachedWhatsApp = app }
+        if WhatsApp.isWhatsApp(app) && Prefs.lockNativeApp {
             focusLossWork?.cancel()
             focusLossWork = nil
             if isLocked {
@@ -245,22 +242,41 @@ final class LockController {
                 maybeAutoTouchID()
             }
         } else if app.processIdentifier == ProcessInfo.processInfo.processIdentifier {
-            // Kendi pencerelerimiz (ayarlar vb.) — yok say.
+            // WhatsLock öne geldi (Web penceresi ya da ayarlar)
+            if webIsKey() { webActivated() }
         } else {
             if isLocked { tick() } else { evaluateFocus() }
         }
     }
 
-    private func evaluateFocus() {
-        guard !isLocked, Prefs.lockOnFocusLoss, whatsApp != nil else { return }
+    /// WhatsApp (yerel uygulama ya da WhatsLock'un Web penceresi) şu an önde mi?
+    private func whatsAppInFront() -> Bool {
         let front = NSWorkspace.shared.frontmostApplication
-        guard !WhatsApp.isWhatsApp(front), focusLossWork == nil else { return }
+        if Prefs.lockNativeApp && WhatsApp.isWhatsApp(front) { return true }
+        return front?.processIdentifier == ProcessInfo.processInfo.processIdentifier && webIsKey()
+    }
+
+    /// Web penceresi öne geldi / anahtar pencere oldu.
+    func webActivated() {
+        focusLossWork?.cancel()
+        focusLossWork = nil
+        if isLocked { maybeAutoTouchID() }
+    }
+
+    /// Web penceresi odağı kaybetti (başka uygulama ya da pencere).
+    func webDeactivated() {
+        DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.evaluateFocus() } }
+    }
+
+    private func evaluateFocus() {
+        guard !isLocked, Prefs.lockOnFocusLoss, whatsApp != nil || webIsVisible() else { return }
+        guard !whatsAppInFront(), focusLossWork == nil else { return }
         let delay = max(0, Prefs.focusLossDelay)
         if delay == 0 { lock(.focusLoss); return }
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 self?.focusLossWork = nil
-                if !WhatsApp.isWhatsApp(NSWorkspace.shared.frontmostApplication) { self?.lock(.focusLoss) }
+                if self?.whatsAppInFront() == false { self?.lock(.focusLoss) }
             }
         }
         focusLossWork = work
@@ -268,7 +284,7 @@ final class LockController {
     }
 
     private func checkIdle() {
-        guard !isLocked, Prefs.idleMinutes > 0, whatsApp != nil,
+        guard !isLocked, Prefs.idleMinutes > 0, whatsApp != nil || webIsVisible(),
               let anyInput = CGEventType(rawValue: ~0) else { return }
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput)
         if idle >= Double(Prefs.idleMinutes * 60) { lock(.idle) }
@@ -294,7 +310,6 @@ final class LockController {
 
     func togglePrivacyBlur() {
         Prefs.privacyBlur.toggle()
-        tick()
         onStateChange?()
     }
 
@@ -303,48 +318,15 @@ final class LockController {
         dict.removeAll()
     }
 
+    /// Yerel WhatsApp uygulamasının pencerelerini kilitliyken kaplar.
     private func tick() {
-        guard let wa = whatsApp else {
+        guard isLocked, let wa = whatsApp else {
             clear(&overlays)
-            clearPrivacy()
-            setScanner(nil)
             return
         }
-        let wantPrivacy = !isLocked && Prefs.privacyBlur
-        refreshAccessibility()
-        setScanner(wantPrivacy && axTrusted ? wa.processIdentifier : nil)
-
-        // Gizlilik modunda hiçbir şey değişmiyorsa (fare, tarama, tuşlar) her karede pencere listesini sorgulama.
-        if !isLocked && overlays.isEmpty {
-            idleTicks += 1
-            let mouse = NSEvent.mouseLocation
-            let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
-            let scanTime = scanner.latest?.time
-            // Fare yalnızca WhatsApp üzerindeyse (ya da yeni çıktıysa) önemli: üzerine gelince göster.
-            let mouseMatters = mouse != lastMouse &&
-                (waFrames.contains { $0.contains(mouse) } || waFrames.contains { $0.contains(lastMouse) })
-            let changed = mouseMatters || flags != lastFlags || scanTime != lastScanTime || Date() < guardUntil
-            lastMouse = mouse; lastFlags = flags; lastScanTime = scanTime
-            if !changed && idleTicks % 4 != 0 { return }
-        }
-        guard isLocked || wantPrivacy || !privacyOverlays.isEmpty || !overlays.isEmpty else { return }
-
         let snap = WindowSnapshot.take()
         let wins = wa.isHidden ? [] : snap.windows(of: wa.processIdentifier)
-        waFrames = wins.map(\.frame)
-        let active = wa.isActive
-
-        // Önce yeni katmanı yerleştir, sonra eskisini kaldır — geçişte içerik bir kare bile açıkta kalmasın.
-        if isLocked {
-            syncLock(wins, snap: snap, active: active)
-            clearPrivacy()
-        } else if wantPrivacy {
-            syncPrivacy(wins, snap: snap, active: active)
-            clear(&overlays)
-        } else {
-            clear(&overlays)
-            clearPrivacy()
-        }
+        syncLock(wins, snap: snap, active: wa.isActive)
     }
 
     /// Paneli WhatsApp penceresinin tam üstüne yerleştirir.
@@ -388,172 +370,4 @@ final class LockController {
             panel.focusField()
         }
     }
-
-    // MARK: - Sohbet gizliliği (öğe bazlı)
-
-    private func clearPrivacy() {
-        for h in privacyOverlays.values { panelLevels[ObjectIdentifier(h.panel)] = nil; h.close() }
-        privacyOverlays.removeAll()
-    }
-
-    private func setScanner(_ pid: pid_t?) {
-        if let pid {
-            scanner.observe(pid: pid)
-            scanner.start(pid: pid) // aynı pid ile tekrar çağrı zararsız
-            scannerRunning = true
-        } else if scannerRunning {
-            scanner.stop()
-            scannerRunning = false
-        }
-    }
-
-    private func refreshAccessibility() {
-        guard Date().timeIntervalSince(axCheckedAt) > 2 else { return }
-        axCheckedAt = Date()
-        axTrusted = Permissions.accessibility
-        if axTrusted && monitors.isEmpty { installMonitors() }
-    }
-
-    /// Kaydırma ve tıklamaları izler (Erişilebilirlik izniyle). Kaydırırken öğeler yer değiştirdiğinden,
-    /// konumlar yetişene kadar o alanın tamamı bulanık tutulur — tıpkı eklentideki gibi hiçbir şey açığa çıkmaz.
-    private func installMonitors() {
-        if let m = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel, handler: { _ in
-            let p = NSEvent.mouseLocation
-            DispatchQueue.main.async { MainActor.assumeIsolated {
-                guard self.waFrames.contains(where: { $0.contains(p) }) else { return } // yalnızca WhatsApp üzerinde
-                self.guardUntil = Date().addingTimeInterval(0.35)
-                self.guardPoint = p
-                self.guardIsClick = false
-                self.scanner.markHot(immediate: true)
-            } }
-        }) { monitors.append(m) }
-        if let m = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp, handler: { _ in
-            let p = NSEvent.mouseLocation
-            DispatchQueue.main.async { MainActor.assumeIsolated {
-                guard self.waFrames.contains(where: { $0.contains(p) }) else { return } // yalnızca WhatsApp üzerinde
-                self.guardUntil = Date().addingTimeInterval(0.5)
-                self.guardPoint = p
-                self.guardIsClick = true
-                self.scanner.markHot(immediate: true)
-            } }
-        }) { monitors.append(m) }
-    }
-
-    private func syncPrivacy(_ wins: [WAWindow], snap: WindowSnapshot, active: Bool) {
-        for (id, h) in privacyOverlays where !wins.contains(where: { $0.id == id }) {
-            panelLevels[ObjectIdentifier(h.panel)] = nil
-            h.close()
-            privacyOverlays[id] = nil
-        }
-        let mouse = NSEvent.mouseLocation
-        let flags = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        let revealAll = Prefs.revealWithControl && flags == .control
-        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
-        func cocoa(_ r: CGRect) -> NSRect { NSRect(x: r.minX, y: primaryHeight - r.maxY, width: r.width, height: r.height) }
-        let scan = axTrusted ? scanner.latest : nil
-
-        for w in wins {
-            let host = privacyOverlays[w.id] ?? PrivacyHost()
-            privacyOverlays[w.id] = host
-            place(host.panel, over: w, snap: snap, active: active)
-            host.level = active ? .floating : .normal
-
-            if revealAll || (Prefs.revealAllOnAppHover && w.frame.contains(mouse)) {
-                host.update([])
-                continue
-            }
-            guard let scan, scan.recognized, scan.pid == whatsApp?.processIdentifier,
-                  Date().timeIntervalSince(scan.time) < 1,
-                  abs(cocoa(scan.window).minX - w.frame.minX) < 2, abs(cocoa(scan.window).maxY - w.frame.maxY) < 2,
-                  abs(scan.window.width - w.frame.width) < 2, abs(scan.window.height - w.frame.height) < 2
-            else {
-                if scan != nil { scanner.markHot(immediate: true) } // pencere taşındı/boyutlandı: hemen yeniden tara
-                // Öğeler okunamıyor (izin yok / pencere eşleşmedi / WhatsApp yapısı değişti): güvenli tarafta kal.
-                host.update([w.frame])
-                continue
-            }
-            host.update(elementRects(scan, window: w.frame, mouse: mouse, cocoa: cocoa))
-        }
-    }
-
-    private func elementRects(_ scan: ScanResult, window: NSRect, mouse: NSPoint, cocoa: (CGRect) -> NSRect) -> [NSRect] {
-        let items = scan.items.filter { Prefs.blurs($0.kind) }
-
-        // Net kalması gerekenler: çubuk kontrolleri + bulanıklaştırılmayan başlık/yazma alanı
-        // (balonlar yarı saydam çubukların altından geçtiği için bunları delik olarak bırakırız).
-        var holes = scan.controls.map(cocoa)
-        holes += scan.items.filter { ($0.kind == .header || $0.kind == .composer) && !Prefs.blurs($0.kind) }.map { cocoa($0.rect) }
-
-        // Fareyle üzerine gelinen öğe (grup) açılır — çubukların üzerindeyken değil.
-        var hovered: Int? = nil
-        if Prefs.revealOnHover, !scan.bars.map(cocoa).contains(where: { $0.contains(mouse) }) {
-            hovered = items.first { cocoa($0.groupRect).contains(mouse) }?.group
-        }
-
-        // Bir sohbet satırının 3 parçası (fotoğraf/ad/önizleme) da seçiliyse satırı tek pencere kaplar.
-        var rows: [Int: [NSRect]] = [:]
-        var rects: [NSRect] = []
-        for item in items where item.group != hovered {
-            if (1000..<2000).contains(item.group) {
-                rows[item.group, default: []].append(cocoa(item.rect))
-            } else {
-                rects.append(cocoa(item.rect))
-            }
-        }
-        for parts in rows.values {
-            if parts.count == 3 { rects.append(parts.dropFirst().reduce(parts[0]) { $0.union($1) }) }
-            else { rects += parts }
-        }
-
-        // Kaydırma / tıklama koruması: konumlar yetişene kadar alanın tamamı bulanık
-        if Date() < guardUntil {
-            if let m = scan.messages.map(cocoa), Prefs.blurs(.bubble),
-               m.contains(guardPoint) || (guardIsClick && (scan.list.map(cocoa)?.contains(guardPoint) ?? false)) {
-                rects.append(m)
-            }
-            if let l = scan.list.map(cocoa), l.contains(guardPoint), !guardIsClick,
-               Prefs.blurs(.name) || Prefs.blurs(.preview) || Prefs.blurs(.photo) {
-                rects.append(l)
-            }
-        }
-
-        var out: [NSRect] = []
-        for r in rects {
-            var pieces = [r.intersection(window)]
-            for h in holes { pieces = pieces.flatMap { subtract(h, from: $0) } }
-            out += pieces.filter { !$0.isNull && $0.width >= 1 && $0.height >= 1 }
-        }
-        return out
-    }
-
-    private func subtract(_ h: NSRect, from r: NSRect) -> [NSRect] {
-        guard !r.isNull else { return [] }
-        let i = r.intersection(h)
-        guard !i.isNull, i.width > 0, i.height > 0 else { return [r] }
-        return [
-            NSRect(x: r.minX, y: r.minY, width: r.width, height: i.minY - r.minY),
-            NSRect(x: r.minX, y: i.maxY, width: r.width, height: r.maxY - i.maxY),
-            NSRect(x: r.minX, y: i.minY, width: i.minX - r.minX, height: i.height),
-            NSRect(x: i.maxX, y: i.minY, width: r.maxX - i.maxX, height: i.height),
-        ].filter { $0.width > 0 && $0.height > 0 }
-    }
-
-    #if WHATSLOCK_DEBUG
-    func debugSummary() -> String {
-        var out = "scans=\(scanner.debugScans) notes=\(scanner.debugNotes)\n"
-        out += "locked=\(isLocked) ax=\(axTrusted) backdrop=\(Backdrop.available) scanner=\(scannerRunning)\n"
-        if let s = scanner.latest {
-            var counts: [String: Int] = [:]
-            for i in s.items { counts["\(i.kind)", default: 0] += 1 }
-            out += "scan recognized=\(s.recognized) age=\(String(format: "%.2f", Date().timeIntervalSince(s.time))) window=\(s.window) list=\(String(describing: s.list)) messages=\(String(describing: s.messages))\n"
-            out += "items=\(counts.sorted { $0.key < $1.key })\n"
-            for i in s.items.prefix(60) { out += "  \(i.kind) g\(i.group) \(i.rect.integral)\n" }
-        } else { out += "scan=nil\n" }
-        for (id, h) in privacyOverlays {
-            out += "host wa=\(id) panel=\(h.panel.frame) level=\(h.panel.level.rawValue) children=\(h.panel.childWindows?.count ?? 0)\n"
-            for c in h.panel.childWindows ?? [] { out += "  child \(c.frame.integral) lvl=\(c.level.rawValue)\n" }
-        }
-        return out
-    }
-    #endif
 }

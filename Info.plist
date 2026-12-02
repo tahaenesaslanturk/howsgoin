@@ -10,12 +10,14 @@
 	<string>WhatsLock</string>
 	<key>CFBundleExecutable</key>
 	<string>WhatsLock</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.0</string>
+	<string>2.0.0</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
+	<string>2</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>tr</string>
 	<key>LSMinimumSystemVersion</key>
@@ -24,6 +26,10 @@
 	<true/>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>WhatsApp Web'de sesli mesaj kaydetmek ve aramalar için.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>WhatsApp Web'de görüntülü aramalar ve fotoğraf çekmek için.</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>
