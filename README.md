@@ -5,7 +5,9 @@
 <p align="center">WhatsApp Web için gizlilik bulanıklığı ve kilit — macOS ve Windows<br><a href="https://howsgoin.vercel.app">howsgoin.vercel.app</a></p>
 
 <p align="center">
-  <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS.zip">macOS için indir</a> ·
+  <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS.zip">macOS (evrensel)</a> ·
+  <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS-AppleSilicon.zip">Apple Silicon</a> ·
+  <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS-Intel.zip">Intel</a> ·
   <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-Windows-x64.exe">Windows (x64)</a> ·
   <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-Windows-arm64.exe">Windows (ARM64)</a>
 </p>
@@ -23,7 +25,7 @@ HowsGoin, WhatsApp Web'i kendi penceresinde açar ve iki şey ekler:
 
 ### macOS (13 Ventura ve sonrası)
 
-1. [HowsGoin-macOS.zip](https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS.zip) dosyasını indir, aç ve `HowsGoin.app`'i **Uygulamalar** klasörüne taşı.
+1. [HowsGoin-macOS.zip](https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS.zip) dosyasını indir (evrensel: Apple Silicon + Intel; ayrı dosyalar: [Apple Silicon](https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS-AppleSilicon.zip), [Intel](https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS-Intel.zip)), aç ve `HowsGoin.app`'i **Uygulamalar** klasörüne taşı.
 2. İlk açılışta macOS "doğrulanamayan geliştirici" uyarısı verirse: **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç**.
 3. Bir HowsGoin şifresi belirle (Mac şifren veya Touch ID ile onaylanır).
 4. Telefonda **WhatsApp → Ayarlar → Bağlı cihazlar → Cihaz bağla** ile QR kodu okut.
@@ -78,7 +80,7 @@ shared/web/           ortak sayfa betiği (bootstrap.js) ve seçiciler (selector
 tools/                simge üreticileri (make-icon.swift, make-ico.py)
 ```
 
-- macOS: `./build.sh` → `build/HowsGoin.app` (Xcode Command Line Tools). İmza için `SIGN_IDENTITY` verilebilir; yoksa varsa "Apple Development" sertifikası, o da yoksa ad-hoc.
+- macOS: `./build.sh` → `build/HowsGoin.app` (Xcode Command Line Tools). Varsayılan evrensel; tek mimari için `ARCHS=arm64` ya da `ARCHS=x86_64`. İmza için `SIGN_IDENTITY` verilebilir; yoksa varsa "Apple Development" sertifikası, o da yoksa ad-hoc. Sürüm dosyaları (evrensel + Apple Silicon + Intel): `./release-mac.sh` → `dist/`.
 - Windows: `dotnet publish windows/HowsGoin -c Release -r win-x64 --self-contained -p:PublishSingleFile=true` (.NET 8 SDK; macOS/Linux'ta da derlenir).
 - Her push'ta GitHub Actions iki platformu derler ve Windows sürümünü gerçek bir Windows makinesinde açıp çalıştığını doğrular.
 

@@ -9,12 +9,16 @@ rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 FLAGS=(-O -swift-version 5 -module-name HowsGoin ${SWIFT_FLAGS:-})
-for arch in arm64 x86_64; do
+# Mimariler: varsayılan evrensel (Apple Silicon + Intel). Tek mimari için: ARCHS="arm64" ya da ARCHS="x86_64"
+ARCHS="${ARCHS:-arm64 x86_64}"
+SLICES=()
+for arch in $ARCHS; do
   echo "→ $arch derleniyor…"
   swiftc "${FLAGS[@]}" -target "$arch-apple-macos13.0" -o "build/HowsGoin-$arch" Sources/*.swift
+  SLICES+=("build/HowsGoin-$arch")
 done
-lipo -create -output "$APP/Contents/MacOS/HowsGoin" build/HowsGoin-arm64 build/HowsGoin-x86_64
-rm build/HowsGoin-arm64 build/HowsGoin-x86_64
+lipo -create -output "$APP/Contents/MacOS/HowsGoin" "${SLICES[@]}"
+rm "${SLICES[@]}"
 
 cp Info.plist "$APP/Contents/Info.plist"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
