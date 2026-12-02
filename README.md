@@ -2,7 +2,7 @@
 
 <h1 align="center">HowsGoin</h1>
 
-<p align="center">WhatsApp Web için gizlilik bulanıklığı ve kilit — macOS ve Windows</p>
+<p align="center">WhatsApp Web için gizlilik bulanıklığı ve kilit — macOS ve Windows<br><a href="https://howsgoin.vercel.app">howsgoin.vercel.app</a></p>
 
 <p align="center">
   <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS.zip">macOS için indir</a> ·
