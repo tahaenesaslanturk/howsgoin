@@ -17,6 +17,15 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
     private var revealHeld = false
     private var flagsMonitor: Any?
     private var defaultsObserver: NSObjectProtocol?
+    private var captureObservers: [NSKeyValueObservation] = []
+    /// Sayfanın kendi bildirdiği arama durumu (mikrofon/kamera ya da WebRTC bağlantısı).
+    private var pageInCall = false
+
+    /// Arama sürüyor mu? WebKit'in mikrofon/kamera durumu ya da sayfanın bildirimi.
+    /// Aramadayken sayfa "görünür" kalır ve otomatik kilit devreye girmez; yoksa arama düşebilir.
+    var inCall: Bool {
+        pageInCall || webView.microphoneCaptureState != .none || webView.cameraCaptureState != .none
+    }
 
     init(controller: LockController) {
         let config = WKWebViewConfiguration()
@@ -24,6 +33,8 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
         let content = WKUserContentController()
+        let bridge = MessageBridge()
+        content.add(bridge, name: "howsgoin")
         content.addUserScript(WKUserScript(
             source: PrivacyCSS.bootstrap(attributes: WebWindowController.attributes(locked: controller.isLocked, reveal: false),
                                          blur: Prefs.blurRadius, active: false),
@@ -56,7 +67,16 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
         window.setFrameAutosaveName("HowsGoinWeb")
 
         super.init()
+        bridge.owner = self
         window.delegate = self
+        captureObservers = [
+            webView.observe(\.microphoneCaptureState) { [weak self] _, _ in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.callStateChanged() } }
+            },
+            webView.observe(\.cameraCaptureState) { [weak self] _, _ in
+                DispatchQueue.main.async { MainActor.assumeIsolated { self?.callStateChanged() } }
+            },
+        ]
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.load(URLRequest(url: Self.home))
@@ -102,7 +122,7 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
         }
         let attrs = Self.attributes(locked: locked, reveal: revealHeld && !locked)
         // Pencere öndeyken ve kilit açıkken "aktif"; aksi halde WhatsApp'a görünmez → bildirimler telefona.
-        let active = !locked && NSApp.isActive && window.isKeyWindow && !window.isMiniaturized && window.isVisible
+        let active = (!locked && NSApp.isActive && window.isKeyWindow && !window.isMiniaturized && window.isVisible) || inCall
         if active != lastActive {
             lastActive = active
             webView.evaluateJavaScript(PrivacyCSS.setActive(active))
@@ -111,6 +131,22 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
         guard state != lastState else { return }
         lastState = state
         webView.evaluateJavaScript(PrivacyCSS.update(attributes: attrs, blur: Prefs.blurRadius))
+    }
+
+    private var lastInCall = false
+
+    fileprivate func pageReported(call: Bool) {
+        pageInCall = call
+        callStateChanged()
+    }
+
+    private func callStateChanged() {
+        let now = inCall
+        guard now != lastInCall else { return }
+        lastInCall = now
+        NSLog("HowsGoin: arama \(now ? "başladı" : "bitti")")
+        LockController.shared.setInCall(now)
+        apply()
     }
 
     func show() {
@@ -143,9 +179,9 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
     func windowDidDeminiaturize(_ notification: Notification) { apply() }
 
     func windowWillClose(_ notification: Notification) {
-        lastActive = true // kapanırken mutlaka "görünmez" gönderilsin
-        webView.evaluateJavaScript(PrivacyCSS.setActive(false))
-        lastActive = false
+        // Kapanırken "görünmez" gönderilsin (arama sürmüyorsa)
+        lastActive = inCall
+        webView.evaluateJavaScript(PrivacyCSS.setActive(inCall))
         // Pencere kapanınca Dock'tan çekil; WhatsApp Web arka planda bağlı kalır.
         DispatchQueue.main.async {
             if !NSApp.windows.contains(where: { $0.isVisible && $0.styleMask.contains(.titled) }) {
@@ -188,6 +224,8 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        pageInCall = false
+        callStateChanged()
         lastState = ""
         lastActive = nil
         apply()
@@ -257,6 +295,19 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
         a.addButton(withTitle: "Tamam")
         a.addButton(withTitle: "Vazgeç")
         a.beginSheetModal(for: window) { r in MainActor.assumeIsolated { completionHandler(r == .alertFirstButtonReturn) } }
+    }
+}
+
+/// Sayfadan gelen arama durumu mesajları (yalnızca WhatsApp ana çerçevesinden).
+/// WKUserContentController işleyiciyi güçlü tuttuğu için sahip zayıf referansla tutulur.
+@MainActor
+private final class MessageBridge: NSObject, WKScriptMessageHandler {
+    weak var owner: WebWindowController?
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == "web.whatsapp.com",
+              let body = message.body as? [String: Any], let call = body["call"] as? Bool else { return }
+        owner?.pageReported(call: call)
     }
 }
 

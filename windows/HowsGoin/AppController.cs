@@ -12,6 +12,8 @@ public sealed class AppController : ApplicationContext
     public static AppController Shared { get; private set; } = null!;
 
     public bool IsLocked { get; private set; }
+    /// <summary>WhatsApp Web'de arama sürüyor: odak kaybı ve hareketsizlik kilidi beklemede.</summary>
+    public bool InCall { get; private set; }
     public event Action? StateChanged;
 
     private readonly MainForm window;
@@ -51,7 +53,7 @@ public sealed class AppController : ApplicationContext
         focusTimer.Tick += (_, _) =>
         {
             focusTimer.Stop();
-            if (!window.IsForeground) Lock("focusLoss");
+            if (!window.IsForeground && !InCall) Lock("focusLoss");
         };
 
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -190,9 +192,19 @@ public sealed class AppController : ApplicationContext
         }
     }
 
+    /// <summary>Arama başladı/bitti. Arama sürerken otomatik kilit yok; bitince odak yeniden değerlendirilir.</summary>
+    public void SetInCall(bool value)
+    {
+        if (value == InCall) return;
+        InCall = value;
+        if (value) focusTimer.Stop();
+        window.Apply();
+        if (!value && !window.IsForeground) WindowDeactivated();
+    }
+
     public void WindowDeactivated()
     {
-        if (IsLocked || !Settings.Current.LockOnFocusLoss || !window.Visible) return;
+        if (IsLocked || InCall || !Settings.Current.LockOnFocusLoss || !window.Visible) return;
         var delay = Math.Max(0, Settings.Current.FocusLossDelay);
         if (delay == 0) { Lock("focusLoss"); return; }
         focusTimer.Stop();
@@ -203,7 +215,7 @@ public sealed class AppController : ApplicationContext
     private void CheckIdle()
     {
         var minutes = Settings.Current.IdleMinutes;
-        if (IsLocked || minutes <= 0) return;
+        if (IsLocked || InCall || minutes <= 0) return;
         if (Native.IdleTime() >= TimeSpan.FromMinutes(minutes)) Lock("idle");
     }
 

@@ -40,6 +40,8 @@ final class LockController {
     private var idleTimer: Timer?
     private var focusLossWork: DispatchWorkItem?
     private var wantsFocus = false
+    /// WhatsApp Web'de arama sürüyor: odak kaybı ve hareketsizlik kilidi beklemede.
+    private(set) var inCall = false
 
     private var failedAttempts = 0
     private var lockoutUntil: Date?
@@ -256,6 +258,18 @@ final class LockController {
         return front?.processIdentifier == ProcessInfo.processInfo.processIdentifier && webIsKey()
     }
 
+    /// Arama başladı/bitti. Arama sürerken otomatik kilit yok; bitince odak yeniden değerlendirilir.
+    func setInCall(_ v: Bool) {
+        guard v != inCall else { return }
+        inCall = v
+        if v {
+            focusLossWork?.cancel()
+            focusLossWork = nil
+        } else {
+            evaluateFocus()
+        }
+    }
+
     /// Web penceresi öne geldi / anahtar pencere oldu.
     func webActivated() {
         focusLossWork?.cancel()
@@ -269,14 +283,14 @@ final class LockController {
     }
 
     private func evaluateFocus() {
-        guard !isLocked, Prefs.lockOnFocusLoss, whatsApp != nil || webIsVisible() else { return }
+        guard !isLocked, !inCall, Prefs.lockOnFocusLoss, whatsApp != nil || webIsVisible() else { return }
         guard !whatsAppInFront(), focusLossWork == nil else { return }
         let delay = max(0, Prefs.focusLossDelay)
         if delay == 0 { lock(.focusLoss); return }
         let work = DispatchWorkItem { [weak self] in
             MainActor.assumeIsolated {
                 self?.focusLossWork = nil
-                if self?.whatsAppInFront() == false { self?.lock(.focusLoss) }
+                if self?.whatsAppInFront() == false, self?.inCall == false { self?.lock(.focusLoss) }
             }
         }
         focusLossWork = work
@@ -284,7 +298,7 @@ final class LockController {
     }
 
     private func checkIdle() {
-        guard !isLocked, Prefs.idleMinutes > 0, whatsApp != nil || webIsVisible(),
+        guard !isLocked, !inCall, Prefs.idleMinutes > 0, whatsApp != nil || webIsVisible(),
               let anyInput = CGEventType(rawValue: ~0) else { return }
         let idle = CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput)
         if idle >= Double(Prefs.idleMinutes * 60) { lock(.idle) }

@@ -32,20 +32,77 @@
   var css = buildCSS();
 
   // ---- Görünürlük: HowsGoin penceresi önde değilken sayfa "gizli" görünür; WhatsApp seni aktif saymaz
-  // ve bildirimleri telefona gönderir.
+  // ve bildirimleri telefona gönderir. Arama sürerken sayfa her zaman "görünür" kalır, yoksa arama düşebilir.
+  var inCall = false;
+  function shown() { return active || inCall; }
   var origHasFocus = Document.prototype.hasFocus;
   try {
-    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: function () { return !active; } });
-    Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: function () { return active ? 'visible' : 'hidden'; } });
-    Document.prototype.hasFocus = function () { return active && origHasFocus.call(this); };
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: function () { return !shown(); } });
+    Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: function () { return shown() ? 'visible' : 'hidden'; } });
+    Document.prototype.hasFocus = function () { return shown() && origHasFocus.call(this); };
   } catch (e) {}
   function setActive(a) {
     if (a === active) return;
+    var before = shown();
     active = a;
+    if (shown() === before) return; // arama sürüyor: sayfaya hiçbir şey bildirilmez
     document.dispatchEvent(new Event('visibilitychange'));
     window.dispatchEvent(new Event(a ? 'focus' : 'blur'));
-    try { window.dispatchEvent(new PageTransitionEvent(a ? 'pageshow' : 'pagehide', { persisted: true })); } catch (e) {}
   }
+
+  // ---- Arama algılama: mikrofon/kamera açık ya da WebRTC bağlantısı kuruluysa "aramada".
+  // Yerel uygulamaya bildirilir; aramada otomatik kilit devreye girmez.
+  var tracks = new Set(), pcs = new Set(), poll = null;
+  function post(v) {
+    try { window.webkit.messageHandlers.howsgoin.postMessage({ call: v }); } catch (e) {}
+    try { window.chrome.webview.postMessage(JSON.stringify({ call: v })); } catch (e) {}
+  }
+  function checkCall() {
+    tracks.forEach(function (t) { if (t.readyState !== 'live') tracks.delete(t); });
+    var connected = false;
+    pcs.forEach(function (pc) {
+      var s = pc.connectionState || pc.iceConnectionState;
+      if (s === 'closed' || s === 'failed' || pc.signalingState === 'closed') pcs.delete(pc);
+      else if (s === 'connecting' || s === 'connected' || s === 'checking' || s === 'completed' || s === 'disconnected') connected = true;
+    });
+    var now = tracks.size > 0 || connected;
+    if (tracks.size || pcs.size) { if (!poll) poll = setInterval(checkCall, 1500); }
+    else if (poll) { clearInterval(poll); poll = null; }
+    if (now === inCall) return;
+    var before = shown();
+    inCall = now;
+    if (shown() !== before) document.dispatchEvent(new Event('visibilitychange'));
+    post(now);
+  }
+  try {
+    var md = navigator.mediaDevices;
+    if (md && md.getUserMedia) {
+      var origGUM = md.getUserMedia;
+      md.getUserMedia = function () {
+        return origGUM.apply(this, arguments).then(function (stream) {
+          stream.getTracks().forEach(function (t) { tracks.add(t); t.addEventListener('ended', checkCall); });
+          checkCall();
+          return stream;
+        });
+      };
+    }
+    var NativePC = window.RTCPeerConnection;
+    if (NativePC) {
+      var PC = function RTCPeerConnection() {
+        var pc = Reflect.construct(NativePC, arguments, new.target || NativePC);
+        pcs.add(pc);
+        pc.addEventListener('connectionstatechange', checkCall);
+        pc.addEventListener('iceconnectionstatechange', checkCall);
+        pc.addEventListener('signalingstatechange', checkCall);
+        checkCall();
+        return pc;
+      };
+      PC.prototype = NativePC.prototype;
+      Object.setPrototypeOf(PC, NativePC);
+      window.RTCPeerConnection = PC;
+      if (window.webkitRTCPeerConnection) window.webkitRTCPeerConnection = PC;
+    }
+  } catch (e) {}
 
   // ---- Stil öğesi: WhatsApp kaldırırsa yeniden eklenir
   function ensure() {
@@ -76,6 +133,7 @@
   window.__wl = {
     set: function (a, b) { attrs = a; blur = b; render(); },
     setActive: setActive,
+    inCall: function () { return inCall; },
     // Tanılama: her seçicinin kaç öğe yakaladığı (içerik okunmaz)
     count: function () {
       var r = {};
@@ -90,6 +148,7 @@
       r._style = !!document.getElementById('wl-style');
       r._attr = document.documentElement.getAttribute('data-wl');
       r._visibility = document.visibilityState;
+      r._inCall = inCall;
       return JSON.stringify(r);
     }
   };

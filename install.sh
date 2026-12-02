@@ -1,11 +1,11 @@
 #!/bin/bash
-# HowsGoin'u derler, ~/Applications'a kurar ve oturum açılışında başlatan
+# HowsGoin'u derler, /Applications'a (Uygulamalar) kurar ve oturum açılışında başlatan
 # (zorla kapatılırsa yeniden açan) bir LaunchAgent ekler.
 set -euo pipefail
 cd "$(dirname "$0")"
 
 LABEL="com.howsgoin.app"
-DEST="$HOME/Applications/HowsGoin.app"
+DEST="/Applications/HowsGoin.app"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
 ./build.sh
@@ -18,9 +18,9 @@ pkill -x HowsGoin 2>/dev/null || true
 launchctl bootout "gui/$(id -u)/com.whatslock.app" 2>/dev/null || true
 pkill -x WhatsLock 2>/dev/null || true
 rm -f "$HOME/Library/LaunchAgents/com.whatslock.app.plist"
-rm -rf "$HOME/Applications/WhatsLock.app"
+rm -rf "$HOME/Applications/WhatsLock.app" "$HOME/Applications/HowsGoin.app" # eski kurulum yerleri
 
-mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents"
+mkdir -p "$HOME/Library/LaunchAgents"
 rm -rf "$DEST"
 cp -R build/HowsGoin.app "$DEST"
 

@@ -10,7 +10,7 @@ for l in "$LABEL" "com.whatslock.app"; do
 done
 pkill -x HowsGoin 2>/dev/null
 pkill -x WhatsLock 2>/dev/null
-rm -rf "$HOME/Applications/HowsGoin.app" "$HOME/Applications/WhatsLock.app"
+rm -rf "/Applications/HowsGoin.app" "$HOME/Applications/HowsGoin.app" "$HOME/Applications/WhatsLock.app"
 
 if [[ "${1:-}" == "--purge" ]]; then
   security delete-generic-password -s "$DATA_ID" -a master-password >/dev/null 2>&1

@@ -100,7 +100,9 @@ public sealed class MainForm : Form
             {
                 e.Cancel = true;
                 OpenExternal(e.Uri);
+                return;
             }
+            app.SetInCall(false); // sayfa yeniden yüklenirse arama biter
         };
         // Sesli mesaj / aramalar yalnızca WhatsApp için; web bildirimleri kapalı (bildirimler telefona gelir)
         core.PermissionRequested += (_, e) =>
@@ -113,6 +115,18 @@ public sealed class MainForm : Form
                 CoreWebView2PermissionKind.Notifications => CoreWebView2PermissionState.Deny,
                 _ => CoreWebView2PermissionState.Default,
             };
+        };
+        // Sayfa, arama başlayınca/bitince bildirir (mikrofon/kamera açık ya da WebRTC bağlantısı kurulu).
+        core.WebMessageReceived += (_, e) =>
+        {
+            if (!Uri.TryCreate(e.Source, UriKind.Absolute, out var src) || src.Host != "web.whatsapp.com") return;
+            try
+            {
+                using var doc = JsonDocument.Parse(e.TryGetWebMessageAsString());
+                if (doc.RootElement.TryGetProperty("call", out var c) && c.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                    app.SetInCall(c.GetBoolean());
+            }
+            catch { }
         };
         core.NavigationCompleted += (_, _) => { lastState = null; lastActive = null; Apply(); };
         core.ProcessFailed += (_, e) =>
@@ -156,7 +170,8 @@ public sealed class MainForm : Form
         var core = web.CoreWebView2;
 
         // Pencere önde ve kilit açıkken "aktif"; aksi halde WhatsApp'a görünmez → bildirimler telefona düşer.
-        var active = !locked && IsForeground;
+        // Arama sürerken sayfa hep "görünür" kalır; yoksa arama düşebilir.
+        var active = (!locked && IsForeground) || app.InCall;
         if (active != lastActive)
         {
             lastActive = active;
