@@ -8,7 +8,7 @@ enum PasswordStore {
     #if WHATSLOCK_TEST
     private static let service = "com.whatslock.test"
     #else
-    private static let service = "com.whatslock.app"
+    private static let service = "com.whatslock.app" // eski ad; mevcut şifre kaydı korunsun diye değişmedi
     #endif
     private static let account = "master-password"
     private static let iterations = 310_000
@@ -42,7 +42,7 @@ enum PasswordStore {
             var add = query
             add[kSecValueData as String] = data
             add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-            add[kSecAttrLabel as String] = "WhatsLock şifresi"
+            add[kSecAttrLabel as String] = "HowsGoin şifresi"
             status = SecItemAdd(add as CFDictionary, nil)
         }
         guard status == errSecSuccess else { throw StoreError.keychain(status) }

@@ -1,0 +1,40 @@
+{
+  "_comment": "WhatsApp Web gizlilik seçicileri — Mac ve Windows sürümleri bu dosyayı kullanır. Bir kısmı Privacy Extension for WhatsApp Web (MIT, (c) 2024 Lukas Lenhardt) projesinden alınmıştır.",
+  "msg": [
+    "[data-testid=\"msg-container\"]",
+    "div._amk4 > ._amk6",
+    "div._amk4 ._am2s"
+  ],
+  "preview": [
+    "[data-testid=\"last-msg-status\"]",
+    "[data-testid=\"cell-frame-secondary\"] > div:first-child",
+    "div._ak8k"
+  ],
+  "name": [
+    "[data-testid=\"cell-frame-title\"]",
+    "[data-testid=\"conversation-info-header-content\"]",
+    "[data-testid=\"msg-container\"] [data-testid*=\"author\"]",
+    "div[role=\"listitem\"] ._ak8q",
+    "div[role=\"dialog\"] ._ak8q",
+    "div[role=\"dialog\"] div.copyable-text",
+    "div._ahxj"
+  ],
+  "photo": [
+    "[data-testid=\"cell-frame-container\"] > div:first-child",
+    "[data-testid=\"conversation-header-avatar\"]",
+    "[data-testid*=\"avatar\"]",
+    "div[role=\"listitem\"] ._ak8h",
+    "div[role=\"dialog\"] ._ak8h"
+  ],
+  "input": [
+    "[data-testid=\"compose-box\"] [contenteditable=\"true\"]",
+    "footer div[contenteditable=\"true\"]"
+  ],
+  "media": [
+    "[data-testid=\"msg-container\"] :is(img:not(.emoji), video, canvas)",
+    "[data-testid*=\"thumb\"]",
+    "[data-testid*=\"audio\"]",
+    "[data-testid*=\"ptt\"]",
+    "div._ajuf._ajuh._ajug > div"
+  ]
+}

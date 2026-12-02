@@ -1,0 +1,63 @@
+name: Derle
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Yayınla (x64 + ARM64, tek dosya)
+        shell: pwsh
+        run: |
+          foreach ($rid in "win-x64", "win-arm64") {
+            dotnet publish windows/HowsGoin/HowsGoin.csproj -c Release -r $rid --self-contained true `
+              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+              -p:EnableCompressionInSingleFile=true -p:DebugType=none -o "out/$rid"
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item out/win-x64/HowsGoin.exe dist/HowsGoin-Windows-x64.exe
+          Copy-Item out/win-arm64/HowsGoin.exe dist/HowsGoin-Windows-arm64.exe
+          Get-ChildItem dist | Format-Table Name, Length
+
+      - name: Duman testi (açılıp çalışmaya devam ediyor mu?)
+        shell: pwsh
+        run: |
+          $p = Start-Process dist/HowsGoin-Windows-x64.exe -ArgumentList "--background" -PassThru
+          Start-Sleep -Seconds 20
+          $alive = -not $p.HasExited
+          if ($alive) { Stop-Process -Id $p.Id -Force; Write-Host "✓ HowsGoin 20 sn çalıştı" }
+          else { Write-Host "✗ HowsGoin kapandı, çıkış kodu: $($p.ExitCode)"; exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HowsGoin-Windows
+          path: dist/*.exe
+
+      - name: Sürüme ekle
+        if: github.event_name == 'release'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/HowsGoin-Windows-x64.exe dist/HowsGoin-Windows-arm64.exe --clobber
+
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Derle (ad-hoc imza)
+        run: SIGN_IDENTITY=- ./build.sh

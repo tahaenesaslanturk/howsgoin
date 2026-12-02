@@ -23,7 +23,7 @@ final class LockController {
 
     private var overlays: [CGWindowID: OverlayPanel] = [:]
 
-    /// WhatsLock'un kendi WhatsApp Web penceresi (AppDelegate bağlar).
+    /// HowsGoin'un kendi WhatsApp Web penceresi (AppDelegate bağlar).
     var webIsVisible: () -> Bool = { false }
     var webIsKey: () -> Bool = { false }
 
@@ -112,7 +112,7 @@ final class LockController {
             return
         }
         isLocked = true
-        NSLog("WhatsLock: kilitlendi (\(reason.rawValue))")
+        NSLog("HowsGoin: kilitlendi (\(reason.rawValue))")
 
         if let wa = whatsApp {
             if Prefs.hideWhenLocked && !wa.isActive && reason != .startup { wa.hide() }
@@ -130,7 +130,7 @@ final class LockController {
         wantsFocus = false
         let fromWeb = webIsKey()
         tick()
-        NSLog("WhatsLock: kilit açıldı")
+        NSLog("HowsGoin: kilit açıldı")
         onStateChange?()
 
         if !fromWeb, let wa = whatsApp {
@@ -182,7 +182,7 @@ final class LockController {
     }
 
     func forgotPassword() {
-        Biometrics.macOwner(reason: "WhatsLock şifresini sıfırlamak için Mac şifrenizi girin") { [weak self] ok in
+        Biometrics.macOwner(reason: "HowsGoin şifresini sıfırlamak için Mac şifrenizi girin") { [weak self] ok in
             guard ok, let self else { return }
             self.unlock()
             self.onNeedsPasswordWindow?(.reset)
@@ -204,12 +204,12 @@ final class LockController {
     private func passwordPrompt(_ reason: String, _ completion: @MainActor (Bool) -> Void) {
         NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
-        alert.messageText = "WhatsLock"
+        alert.messageText = "HowsGoin"
         alert.informativeText = reason.prefix(1).uppercased() + reason.dropFirst() + "."
         alert.addButton(withTitle: "Tamam")
         alert.addButton(withTitle: "Vazgeç")
         let field = NSSecureTextField(frame: NSRect(x: 0, y: 0, width: 240, height: 24))
-        field.placeholderString = "WhatsLock şifresi"
+        field.placeholderString = "HowsGoin şifresi"
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { completion(false); return }
@@ -242,14 +242,14 @@ final class LockController {
                 maybeAutoTouchID()
             }
         } else if app.processIdentifier == ProcessInfo.processInfo.processIdentifier {
-            // WhatsLock öne geldi (Web penceresi ya da ayarlar)
+            // HowsGoin öne geldi (Web penceresi ya da ayarlar)
             if webIsKey() { webActivated() }
         } else {
             if isLocked { tick() } else { evaluateFocus() }
         }
     }
 
-    /// WhatsApp (yerel uygulama ya da WhatsLock'un Web penceresi) şu an önde mi?
+    /// WhatsApp (yerel uygulama ya da HowsGoin'un Web penceresi) şu an önde mi?
     private func whatsAppInFront() -> Bool {
         let front = NSWorkspace.shared.frontmostApplication
         if Prefs.lockNativeApp && WhatsApp.isWhatsApp(front) { return true }

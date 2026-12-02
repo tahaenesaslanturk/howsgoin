@@ -5,11 +5,11 @@
 	<key>CFBundleIdentifier</key>
 	<string>com.whatslock.app</string>
 	<key>CFBundleName</key>
-	<string>WhatsLock</string>
+	<string>HowsGoin</string>
 	<key>CFBundleDisplayName</key>
-	<string>WhatsLock</string>
+	<string>HowsGoin</string>
 	<key>CFBundleExecutable</key>
-	<string>WhatsLock</string>
+	<string>HowsGoin</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>

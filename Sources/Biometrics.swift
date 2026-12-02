@@ -6,7 +6,7 @@ enum Biometrics {
         LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
     }
 
-    /// Yalnızca Touch ID (Mac şifresine düşme seçeneği gizli — yedek yol WhatsLock şifresidir).
+    /// Yalnızca Touch ID (Mac şifresine düşme seçeneği gizli — yedek yol HowsGoin şifresidir).
     static func touchID(reason: String, completion: @escaping @MainActor (Bool) -> Void) {
         let ctx = LAContext()
         ctx.localizedFallbackTitle = ""

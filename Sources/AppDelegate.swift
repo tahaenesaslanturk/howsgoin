@@ -69,14 +69,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(item("WhatsLock Ayarları…", #selector(openSettings), key: ","))
+        appMenu.addItem(item("HowsGoin Ayarları…", #selector(openSettings), key: ","))
         appMenu.addItem(.separator())
         let lockItem = item("Şimdi Kilitle", #selector(lockNow), key: "l")
         lockItem.keyEquivalentModifierMask = [.command, .option, .control]
         appMenu.addItem(lockItem)
         appMenu.addItem(.separator())
-        appMenu.addItem(NSMenuItem(title: "WhatsLock'u Gizle", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
-        appMenu.addItem(item("WhatsLock'tan Çık", #selector(quit), key: "q"))
+        appMenu.addItem(NSMenuItem(title: "HowsGoin'u Gizle", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
+        appMenu.addItem(item("HowsGoin'tan Çık", #selector(quit), key: "q"))
         appItem.submenu = appMenu
         main.addItem(appItem)
 
@@ -124,7 +124,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                           accessibilityDescription: locked ? "WhatsApp kilitli" : "WhatsApp açık")
         img?.isTemplate = true
         statusItem.button?.image = img
-        statusItem.button?.toolTip = locked ? "WhatsLock: WhatsApp kilitli" : "WhatsLock: WhatsApp açık"
+        statusItem.button?.toolTip = locked ? "HowsGoin: WhatsApp kilitli" : "HowsGoin: WhatsApp açık"
     }
 
     // MARK: - Menü
@@ -158,7 +158,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         menu.addItem(item("Ayarlar…", #selector(openSettings), key: ","))
         menu.addItem(.separator())
-        menu.addItem(item("WhatsLock'tan Çık", #selector(quit)))
+        menu.addItem(item("HowsGoin'tan Çık", #selector(quit)))
     }
 
     private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
@@ -180,13 +180,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openSettings() {
         guard lock.isLocked else { showSettings(); return }
-        lock.requireAuth(reason: "WhatsLock ayarlarını açmak için") { [weak self] ok in
+        lock.requireAuth(reason: "HowsGoin ayarlarını açmak için") { [weak self] ok in
             if ok { self?.showSettings() }
         }
     }
 
     @objc private func quit() {
-        lock.requireAuth(reason: "WhatsLock'u kapatmak için") { ok in
+        lock.requireAuth(reason: "HowsGoin'u kapatmak için") { ok in
             if ok { NSApp.terminate(nil) }
         }
     }
@@ -196,7 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func showSettings() {
         if settingsWindow == nil {
             let view = SettingsView(onChangePassword: { [weak self] in self?.showPasswordWindow(.change) })
-            let w = makeWindow(title: "WhatsLock Ayarları", content: view)
+            let w = makeWindow(title: "HowsGoin Ayarları", content: view)
             w.level = .normal
             settingsWindow = w
         }
@@ -210,7 +210,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             self?.passwordWindow = nil
             self?.refreshIcon()
         }
-        passwordWindow = makeWindow(title: "WhatsLock", content: view)
+        passwordWindow = makeWindow(title: "HowsGoin", content: view)
         present(passwordWindow!)
     }
 

@@ -1,5 +1,5 @@
-// WhatsLock uygulama simgesini çizer: `swift tools/make-icon.swift <çıktı-klasörü>`
-// Futuretea mavisi zemin, beyaz çerçeveli konuşma balonu ve içinde Futuretea'nin low-poly "F"si.
+// HowsGoin uygulama simgesini çizer: `swift tools/make-icon.swift <çıktı-klasörü>`
+// Futuretea mavisi zemin, içi dolu yuvarlatılmış kare konuşma balonu ve içinde Futuretea'nin low-poly "F"si.
 // Çıktı: AppIcon.icns + icon-1024.png
 import AppKit
 
@@ -10,19 +10,20 @@ func color(_ hex: UInt32, _ a: CGFloat = 1) -> NSColor {
             blue: CGFloat(hex & 0xFF) / 255, alpha: a)
 }
 
-/// Futuretea "F" işareti — low-poly üçgenler (futuretea.ltd components/Logo.tsx ile aynı koordinatlar, SVG y aşağı)
-let facets: [([CGPoint], CGFloat)] = [
-    ("665,437 868,644 628,681", 0.92), ("665,437 905,400 868,644", 1.0), ("905,400 868,644 1110,607", 0.88),
-    ("905,400 1148,362 1110,607", 0.95), ("1148,362 1110,607 1350,570", 1.0), ("1148,362 1387,325 1350,570", 0.9),
-    ("628,681 868,644 831,888", 1.0), ("628,681 593,926 831,888", 0.92), ("593,926 831,888 794,1131", 0.86),
-    ("593,926 555,1167 794,1131", 0.94), ("555,1167 794,1131 758,1368", 0.84), ("555,1167 520,1414 758,1368", 0.92),
-    ("520,1414 758,1368 723,1615", 0.84), ("831,888 794,1131 1037,1094", 0.9), ("831,888 1073,851 1037,1094", 0.97),
-    ("1083,786 1409,936 1055,976", 1.0), ("1055,976 1409,936 1025,1166", 0.9),
-].map { pts, a in
+/// Futuretea "F" işareti — low-poly üçgenler, orijinal renkleriyle
+/// (futuretea.ltd components/Logo.tsx ile aynı koordinatlar; SVG koordinatları, y aşağı)
+let facets: [([CGPoint], UInt32)] = [
+    ("665,437 868,644 628,681", 0x2f9cc5), ("665,437 905,400 868,644", 0x4dbedb), ("905,400 868,644 1110,607", 0x11a9de),
+    ("905,400 1148,362 1110,607", 0x2e9cc5), ("1148,362 1110,607 1350,570", 0x4bbcdb), ("1148,362 1387,325 1350,570", 0x90cdd4),
+    ("628,681 868,644 831,888", 0x4dbedb), ("628,681 593,926 831,888", 0x2f9cc5), ("593,926 831,888 794,1131", 0x2980b9),
+    ("593,926 555,1167 794,1131", 0x2468a6), ("555,1167 794,1131 758,1368", 0x254f90), ("555,1167 520,1414 758,1368", 0x2468a6),
+    ("520,1414 758,1368 723,1615", 0x254f90), ("831,888 794,1131 1037,1094", 0x11a9de), ("831,888 1073,851 1037,1094", 0x2f9cc5),
+    ("1083,786 1409,936 1055,976", 0x90cdd4), ("1055,976 1409,936 1025,1166", 0x4bbfdb),
+].map { pts, c in
     (pts.split(separator: " ").map { pair -> CGPoint in
         let v = pair.split(separator: ",").map { CGFloat(Double($0)!) }
         return CGPoint(x: v[0], y: v[1])
-    }, a)
+    }, c)
 }
 
 func draw(size: CGFloat) -> NSBitmapImageRep {
@@ -51,52 +52,45 @@ func draw(size: CGFloat) -> NSBitmapImageRep {
         .draw(in: CGRect(x: 100, y: 600, width: 824, height: 324), angle: -90)
     ctx.restoreGState()
 
-    // 2) Konuşma balonu: beyaz çerçeveli daire, kuyruk sol altta
-    let c = CGPoint(x: 512, y: 528), r: CGFloat = 262
-    func pt(_ deg: CGFloat) -> CGPoint {
-        CGPoint(x: c.x + r * cos(deg * .pi / 180), y: c.y + r * sin(deg * .pi / 180))
-    }
-    let bubble = NSBezierPath()
-    // Kuyruk: daire 218°–236° arasında açılır, uç 226° yönünde dairenin biraz dışında
-    bubble.move(to: pt(236))
-    bubble.appendArc(withCenter: c, radius: r, startAngle: 236, endAngle: 218 + 360, clockwise: false)
-    let tipAngle: CGFloat = 226 * .pi / 180, tipDist = r * 1.3
-    bubble.line(to: CGPoint(x: c.x + tipDist * cos(tipAngle), y: c.y + tipDist * sin(tipAngle)))
-    bubble.close()
-    bubble.lineWidth = 50
-    bubble.lineJoinStyle = .miter
-    bubble.miterLimit = 6
-    bubble.lineCapStyle = .round
+    // 2) İçi dolu, yuvarlatılmış kare konuşma balonu; kısa, yuvarlak kuyruk alt ortanın solunda
+    let body = CGRect(x: 214, y: 318, width: 596, height: 470)
+    let bubble = NSBezierPath(roundedRect: body, xRadius: 132, yRadius: 132)
+    let tail = NSBezierPath()
+    tail.move(to: CGPoint(x: 330, y: 340))
+    tail.curve(to: CGPoint(x: 300, y: 222), controlPoint1: CGPoint(x: 336, y: 290), controlPoint2: CGPoint(x: 326, y: 248))
+    tail.curve(to: CGPoint(x: 452, y: 324), controlPoint1: CGPoint(x: 372, y: 246), controlPoint2: CGPoint(x: 420, y: 280))
+    tail.close()
+    bubble.append(tail)
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -8), blur: 22, color: color(0x0B2D5C, 0.35).cgColor)
-    color(0xFFFFFF).setStroke()
-    bubble.stroke()
+    ctx.setShadow(offset: CGSize(width: 0, height: -14), blur: 30, color: color(0x0B2D5C, 0.38).cgColor)
+    color(0xFFFFFF).setFill()
+    bubble.fill()
+    ctx.restoreGState()
+    ctx.saveGState()
+    bubble.addClip()
+    NSGradient(colors: [color(0xFFFFFF, 0), color(0xE3F1FA, 1)])!
+        .draw(in: CGRect(x: 200, y: 210, width: 620, height: 590), angle: -90)
     ctx.restoreGState()
 
-    // 3) Futuretea F'si (telefonun yerinde): beyaz, üçgen tonlarıyla low-poly dokusu korunur
+    // 3) Futuretea F'si, orijinal mavi tonlarıyla
     let minX: CGFloat = 520, maxX: CGFloat = 1409, minY: CGFloat = 325, maxY: CGFloat = 1615
-    let h: CGFloat = 300
+    let h: CGFloat = 330
     let k = h / (maxY - minY)
     let w = (maxX - minX) * k
-    let origin = CGPoint(x: c.x - w / 2 - 4, y: c.y - h / 2)
+    let origin = CGPoint(x: body.midX - w / 2 - 4, y: body.midY - h / 2)
     func map(_ p: CGPoint) -> CGPoint { CGPoint(x: origin.x + (p.x - minX) * k, y: origin.y + (maxY - p.y) * k) }
-    ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -4), blur: 10, color: color(0x0B2D5C, 0.25).cgColor)
-    ctx.beginTransparencyLayer(auxiliaryInfo: nil)
-    for (pts, a) in facets {
+    for (pts, c) in facets {
         let path = NSBezierPath()
         path.move(to: map(pts[0]))
         for p in pts.dropFirst() { path.line(to: map(p)) }
         path.close()
         path.lineWidth = 1.2
         path.lineJoinStyle = .round
-        color(0xFFFFFF, a).setFill()
-        color(0xFFFFFF, a).setStroke()
+        color(c).setFill()
+        color(c).setStroke()
         path.fill()
         path.stroke()
     }
-    ctx.endTransparencyLayer()
-    ctx.restoreGState()
 
     NSGraphicsContext.restoreGraphicsState()
     return rep

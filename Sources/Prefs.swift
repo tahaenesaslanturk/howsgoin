@@ -77,7 +77,7 @@ enum Prefs {
     static var blurRadius: Int { min(30, max(2, Int(d.double(forKey: Key.blurRadius).rounded()))) }
     static var noDelay: Bool { d.bool(forKey: Key.noDelay) }
     static var openWebOnLaunch: Bool { d.bool(forKey: Key.openWebOnLaunch) }
-    /// Yerel WhatsApp uygulamasını da kilitle (varsayılan kapalı: WhatsLock yalnızca kendi Web penceresiyle ilgilenir)
+    /// Yerel WhatsApp uygulamasını da kilitle (varsayılan kapalı: HowsGoin yalnızca kendi Web penceresiyle ilgilenir)
     static var lockNativeApp: Bool { d.bool(forKey: Key.lockNativeApp) }
 
     /// Web penceresinde etkin bulanıklık kategorileri

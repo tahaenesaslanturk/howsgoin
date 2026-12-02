@@ -210,7 +210,7 @@ final class UnlockView: NSView {
         setupButton.isHidden = compact || hasPassword
         forgotButton.isHidden = compact || !hasPassword
         if compact { errorLabel.isHidden = true }
-        subtitle.stringValue = hasPassword ? "Devam etmek için şifrenizi girin" : "Önce bir WhatsLock şifresi belirleyin"
+        subtitle.stringValue = hasPassword ? "Devam etmek için şifrenizi girin" : "Önce bir HowsGoin şifresi belirleyin"
     }
 
     func focus(in window: NSWindow) {

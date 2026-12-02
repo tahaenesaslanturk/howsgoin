@@ -1,21 +1,28 @@
 #!/bin/bash
-# WhatsLock'u derler, ~/Applications'a kurar ve oturum açılışında başlatan
+# HowsGoin'u derler, ~/Applications'a kurar ve oturum açılışında başlatan
 # (zorla kapatılırsa yeniden açan) bir LaunchAgent ekler.
 set -euo pipefail
 cd "$(dirname "$0")"
 
-LABEL="com.whatslock.app"
-DEST="$HOME/Applications/WhatsLock.app"
+LABEL="com.howsgoin.app"
+DEST="$HOME/Applications/HowsGoin.app"
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 
 ./build.sh
 
 launchctl bootout "gui/$(id -u)/$LABEL" 2>/dev/null || true
+pkill -x HowsGoin 2>/dev/null || true
+
+# Eski adla (WhatsLock) kurulmuş sürümü kaldır — şifre, ayarlar ve WhatsApp Web oturumu korunur
+# (paket kimliği com.whatslock.app olarak kalır).
+launchctl bootout "gui/$(id -u)/com.whatslock.app" 2>/dev/null || true
 pkill -x WhatsLock 2>/dev/null || true
+rm -f "$HOME/Library/LaunchAgents/com.whatslock.app.plist"
+rm -rf "$HOME/Applications/WhatsLock.app"
 
 mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents"
 rm -rf "$DEST"
-cp -R build/WhatsLock.app "$DEST"
+cp -R build/HowsGoin.app "$DEST"
 
 cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -26,7 +33,7 @@ cat > "$PLIST" <<EOF
 	<string>$LABEL</string>
 	<key>ProgramArguments</key>
 	<array>
-		<string>$DEST/Contents/MacOS/WhatsLock</string>
+		<string>$DEST/Contents/MacOS/HowsGoin</string>
 	</array>
 	<key>RunAtLoad</key>
 	<true/>
@@ -47,5 +54,5 @@ cat > "$PLIST" <<EOF
 EOF
 
 launchctl bootstrap "gui/$(id -u)" "$PLIST"
-echo "✓ WhatsLock kuruldu: $DEST"
+echo "✓ HowsGoin kuruldu: $DEST"
 echo "  Menü çubuğundaki kilit simgesini kullanın. Kısayol: ⌃⌥⌘L"

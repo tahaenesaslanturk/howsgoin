@@ -1,7 +1,7 @@
 import AppKit
 import WebKit
 
-/// WhatsLock'un kendi WhatsApp Web penceresi. Gizlilik bulanıklığı sayfanın içinde CSS ile öğelerin
+/// HowsGoin'un kendi WhatsApp Web penceresi. Gizlilik bulanıklığı sayfanın içinde CSS ile öğelerin
 /// kendisine uygulanır; kilit ekranı aynı pencerede yerel olarak çizilir.
 @MainActor
 final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
@@ -41,7 +41,7 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
         window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 800),
                           styleMask: [.titled, .closable, .miniaturizable, .resizable],
                           backing: .buffered, defer: false)
-        window.title = "WhatsLock"
+        window.title = "HowsGoin"
         window.minSize = NSSize(width: 760, height: 520)
         window.isReleasedWhenClosed = false
         window.tabbingMode = .disallowed
@@ -52,8 +52,8 @@ final class WebWindowController: NSObject, NSWindowDelegate, WKNavigationDelegat
         lockView.frame = container.bounds
         container.addSubview(lockView)
         window.contentView = container
-        if !window.setFrameUsingName("WhatsLockWeb") { window.center() }
-        window.setFrameAutosaveName("WhatsLockWeb")
+        if !window.setFrameUsingName("HowsGoinWeb") { window.center() }
+        window.setFrameAutosaveName("HowsGoinWeb")
 
         super.init()
         window.delegate = self

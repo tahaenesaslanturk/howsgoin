@@ -1,82 +1,87 @@
-<p align="center"><img src="Resources/icon-1024.png" width="160" alt="WhatsLock simgesi"></p>
+<p align="center"><img src="Resources/icon-1024.png" width="160" alt="HowsGoin simgesi"></p>
 
-# WhatsLock
+<h1 align="center">HowsGoin</h1>
 
-Mac için gizlilik odaklı WhatsApp istemcisi. WhatsApp Web kendi penceresinde çalışır; iki şey ekler:
+<p align="center">WhatsApp Web için gizlilik bulanıklığı ve kilit — macOS ve Windows</p>
 
-- **Öğe bazlı gizlilik bulanıklığı (WhatsApp Web gizlilik eklentileri gibi):** Mesaj balonları, son mesaj önizlemeleri, medya, kişi/grup adları ve profil fotoğrafları **sayfanın içinde, öğelerin kendisinde** CSS ile bulanıklaşır. Bu yüzden kaydırırken içerikle birlikte hareket eder, hiç kaymaz. Fareyle üzerine geldiğin öğe açılır; ⌃ Control basılı tutunca hepsi görünür.
-- **Kilit:** Şifre ya da Touch ID ile açılan kilit ekranı. Başka uygulamaya geçince, hareketsizlikte, uykuda ve ekran kilidinde otomatik kilitlenir.
+<p align="center">
+  <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS.zip">macOS için indir</a> ·
+  <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-Windows-x64.exe">Windows (x64)</a> ·
+  <a href="https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-Windows-arm64.exe">Windows (ARM64)</a>
+</p>
 
-**Telefon bildirimleri:** WhatsApp, bağlı bir cihaz aktifken telefona bildirim göndermez. WhatsLock penceresi arka plandayken, küçültülmüşken, kapalıyken ya da kilitliyken sayfa WhatsApp'a "görünmüyorum" sinyali verir; bu sırada bildirimler telefonuna düşer. Pencereye döndüğünde yeniden aktif olursun.
+> HowsGoin bağımsız bir açık kaynak projedir; WhatsApp LLC veya Meta Platforms, Inc. ile bağlantılı değildir ve onlar tarafından desteklenmemektedir. "WhatsApp" WhatsApp LLC'nin ticari markasıdır.
 
-**Yerel WhatsApp uygulaması etkilenmez.** İstersen Ayarlar → "Yerel WhatsApp uygulamasını da kilitle" seçeneğiyle onu da kilit kapsamına alabilirsin (varsayılan: kapalı).
+HowsGoin, WhatsApp Web'i kendi penceresinde açar ve iki şey ekler:
+
+- **Öğe bazlı gizlilik bulanıklığı:** Mesaj balonları, son mesaj önizlemeleri, medya, kişi/grup adları ve profil fotoğrafları **sayfanın içinde, öğelerin kendisinde** CSS ile bulanıklaşır. Bu yüzden kaydırırken içerikle birlikte hareket eder, kaymaz. Fareyle üzerine geldiğin öğe açılır; Ctrl (Mac'te ⌃ Control) basılı tutunca hepsi görünür.
+- **Kilit:** Şifre, Touch ID (Mac) veya Windows Hello ile açılan kilit ekranı. Başka uygulamaya geçince, hareketsizlikte, uykuda ve ekran kilidinde otomatik kilitlenir.
+
+**Telefon bildirimleri:** WhatsApp, bağlı bir cihaz aktifken telefona bildirim göndermez. HowsGoin penceresi arka plandayken, küçültülmüşken, kapalıyken ya da kilitliyken sayfa WhatsApp'a "görünmüyorum" sinyali verir; bu sırada bildirimler telefonuna düşer.
 
 ## Kurulum
+
+### macOS (13 Ventura ve sonrası)
+
+1. [HowsGoin-macOS.zip](https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-macOS.zip) dosyasını indir, aç ve `HowsGoin.app`'i **Uygulamalar** klasörüne taşı.
+2. İlk açılışta macOS "doğrulanamayan geliştirici" uyarısı verirse: **Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç**.
+3. Bir HowsGoin şifresi belirle (Mac şifren veya Touch ID ile onaylanır).
+4. Telefonda **WhatsApp → Ayarlar → Bağlı cihazlar → Cihaz bağla** ile QR kodu okut.
+
+Kaynaktan kurmak (oturum açılışında başlatan LaunchAgent ile):
 
 ```bash
 ./install.sh
 ```
 
-- Uygulama `~/Applications/WhatsLock.app` konumuna kurulur. Oturum açılışında başlatan bir LaunchAgent eklenir.
-- İlk açılışta bir WhatsLock şifresi belirlersin. Kaydederken Mac şifren veya Touch ID ile onay istenir.
-- WhatsApp Web penceresinde telefondan **WhatsApp → Ayarlar → Bağlı cihazlar → Cihaz bağla** ile QR kodu okut. Oturum kalıcıdır.
-- Kaldırmak için `./uninstall.sh` (şifre kaydını ve ayarları da silmek için `./uninstall.sh --purge`).
+### Windows (10 2004 ve sonrası, 11)
 
-Yalnızca derlemek için `./build.sh` yeterli; çıktısı `build/WhatsLock.app` olur. Xcode Command Line Tools gerekir. Mac'te bir "Apple Development" sertifikası varsa uygulama onunla imzalanır, yoksa ad-hoc imzalanır. Simgeyi yeniden üretmek için `swift tools/make-icon.swift Resources` çalıştır.
+1. [HowsGoin-Windows-x64.exe](https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-Windows-x64.exe) dosyasını indir (ARM işlemcili cihazlar için [ARM64](https://github.com/tahaenesaslanturk/howsgoin/releases/latest/download/HowsGoin-Windows-arm64.exe)). Kurulum gerekmez; tek dosya.
+2. SmartScreen uyarı verirse: **Ek bilgi → Yine de çalıştır** (uygulama imzasızdır).
+3. Bir HowsGoin şifresi belirle (Windows Hello veya Windows şifrenle onaylanır) ve QR kodu okut.
+
+Microsoft Edge WebView2 Runtime gerekir; Windows 10/11'de zaten yüklüdür.
 
 ## Kullanım
 
-| | |
-|---|---|
-| WhatsApp Web penceresi | Dock simgesi, menü çubuğu → "WhatsApp Web'i Aç" veya ⌘0 |
-| Hemen kilitle | **⌃⌥⌘L** |
-| Bulanıklığı aç/kapat | **⌃⌥⌘B** |
-| Tümünü göster | **⌃ Control** basılı tut |
-| Kilidi aç | Kilit ekranında şifre veya Touch ID |
-| Şifreyi unuttum | Kilit ekranı → "Şifremi unuttum" → Mac şifresi veya Touch ID ile sıfırla |
+| | macOS | Windows |
+|---|---|---|
+| Hemen kilitle | ⌃⌥⌘L | Ctrl+Alt+Shift+L |
+| Bulanıklığı aç/kapat | ⌃⌥⌘B | Ctrl+Alt+Shift+B |
+| Tümünü göster | ⌃ Control basılı | Ctrl basılı |
+| Pencere | Dock / menü çubuğu | Tepsi simgesi |
+| Kilidi aç | Şifre veya Touch ID | Şifre veya Windows Hello |
+| Şifremi unuttum | Mac şifresi / Touch ID ile sıfırla | Windows Hello / Windows şifresi ile sıfırla |
 
 ### Neyin bulanıklaşacağını seçme (Ayarlar → Sohbet gizliliği)
 
-- Sohbetteki mesajlar
-- Son mesaj önizlemeleri
-- Medya (fotoğraf, video, sesli mesaj, belge küçük resmi)
-- Kişi ve grup adları (sohbet listesi ve sohbet başlığı)
-- Profil fotoğrafları
-- Mesaj yazma alanı
-- Bulanıklık miktarı (2 ile 20 piksel arası)
-- Üzerine gelince göster, gecikmesiz göster, fare pencere üzerindeyken tümünü göster, ⌃ ile tümünü göster
+Sohbetteki mesajlar · son mesaj önizlemeleri · medya · kişi ve grup adları · profil fotoğrafları · mesaj yazma alanı · bulanıklık miktarı (2–20 px) · üzerine gelince göster · gecikmesiz göster · fare pencere üzerindeyken tümünü göster.
 
-Seçiciler, WhatsApp Web'in kalıcı `data-testid` niteliklerine (`msg-container`, `cell-frame-title`, `last-msg-status`, `conversation-header-avatar` vb.) dayanır. Ek olarak, eski sürümler için [Privacy Extension for WhatsApp Web](https://github.com/LukasLen/Privacy-Extension-For-WhatsApp-Web) projesinin seçicileri de kullanılır (MIT, © 2024 Lukas Lenhardt).
+Seçiciler WhatsApp Web'in kalıcı `data-testid` niteliklerine dayanır ve iki platformun ortak kullandığı tek bir dosyadadır: [`shared/web/selectors.json`](shared/web/selectors.json). WhatsApp arayüzünü değiştirirse yalnızca bu dosyanın güncellenmesi yeterlidir.
 
-### Web penceresinde desteklenenler
+## Güvenlik
 
-Dosya/fotoğraf gönderme, indirme (İndirilenler klasörüne), sesli mesaj ve aramalar (mikrofon/kamera izni ilk kullanımda sorulur), tam ekran, yakınlaştırma. Mesajlardaki bağlantılar varsayılan tarayıcında açılır.
+- Şifre düz metin saklanmaz: PBKDF2-HMAC-SHA256 (310.000 tur, rastgele tuz). Özet macOS'ta Anahtar Zinciri'nde, Windows'ta DPAPI ile şifrelenmiş dosyada tutulur. Karşılaştırma sabit zamanlıdır.
+- 5 hatalı denemeden sonra artan bekleme uygulanır (30 sn'den başlar, en fazla 15 dk).
+- Şifre belirlemek veya sıfırlamak her zaman bilgisayar sahibi doğrulaması ister.
+- Kilitliyken sayfa CSS ile tamamen bulanıklaşır, tıklama ve klavye WhatsApp'a ulaşmaz.
+- Menüden çıkmak şifre ister.
 
-## Güvenlik notları
+**Sınırlar:** HowsGoin bir görsel kalkandır, WhatsApp verilerini şifrelemez. Bilgisayar oturumuna erişimi olan biri uygulamayı kapatabilir; asıl koruma için oturumunu da kilitle. Uygulama penceresi sistem bildirimi göstermez (bildirimler telefona gelir).
 
-- Şifre düz metin saklanmaz. PBKDF2-HMAC-SHA256 (310.000 tur, rastgele tuz) özeti macOS Anahtar Zinciri'nde tutulur. Karşılaştırma sabit zamanlıdır.
-- 5 hatalı denemeden sonra 30 sn bekleme uygulanır. Süre her hatada ikiye katlanır (en fazla 15 dk).
-- Şifre belirlemek veya sıfırlamak her zaman Mac sahibi doğrulaması ister.
-- Kilitliyken sayfa CSS ile tamamen bulanıklaşır, tıklamalar ve klavye (Tab ile odak kaydırma, kısayollar dahil) WhatsApp'a ulaşmaz.
-- Menüden çıkmak şifre ister. Uygulama zorla kapatılırsa LaunchAgent onu birkaç saniye içinde yeniden açar ve kilitli başlatır.
-
-**Sınırlar:** WhatsLock bir görsel kalkandır, WhatsApp verilerini şifrelemez. Mac oturumuna ve Terminal'e erişimi olan biri LaunchAgent'ı durdurabilir; asıl koruma için Mac oturumunu da kilitle. Web penceresi macOS bildirimi göstermez (bildirimler telefona ya da yerel WhatsApp uygulamasına gelir). WhatsApp Web arayüzünü büyük ölçüde değiştirirse bazı seçicilerin güncellenmesi gerekebilir.
-
-## Yapı
+## Geliştirme
 
 ```
-Sources/
-  AppDelegate.swift     menü çubuğu, ana menü, kısayollar, pencereler
-  WebWindow.swift       WhatsApp Web penceresi (WKWebView), kilit ekranı, görünürlük/bildirim yönetimi
-  PrivacyCSS.swift      öğe bazlı bulanıklık CSS'i ve sayfa betiği
-  LockController.swift  kilit durumu ve otomatik kilit tetikleyicileri (+ isteğe bağlı yerel uygulama kilidi)
-  OverlayPanel.swift    kilit kartı (şifre / Touch ID)
-  WhatsApp.swift        yerel WhatsApp sürecini ve pencerelerini bulma
-  PasswordStore.swift   PBKDF2 + Anahtar Zinciri
-  Biometrics.swift      Touch ID / Mac sahibi doğrulaması
-  Backdrop.swift        pencere sunucusu bulanıklığı (yerel uygulama kilidi için)
-  HotKey.swift          global kısayollar (Carbon)
-  DebugDump.swift       yalnızca tanılama derlemesi (SWIFT_FLAGS="-D WHATSLOCK_DEBUG")
-  Prefs.swift, Views.swift
-tools/make-icon.swift   uygulama simgesini çizer
+Sources/              macOS (Swift, AppKit + WKWebView)
+windows/HowsGoin/     Windows (C#, WinForms + WebView2)
+shared/web/           ortak sayfa betiği (bootstrap.js) ve seçiciler (selectors.json)
+tools/                simge üreticileri (make-icon.swift, make-ico.py)
 ```
+
+- macOS: `./build.sh` → `build/HowsGoin.app` (Xcode Command Line Tools). İmza için `SIGN_IDENTITY` verilebilir; yoksa varsa "Apple Development" sertifikası, o da yoksa ad-hoc.
+- Windows: `dotnet publish windows/HowsGoin -c Release -r win-x64 --self-contained -p:PublishSingleFile=true` (.NET 8 SDK; macOS/Linux'ta da derlenir).
+- Her push'ta GitHub Actions iki platformu derler ve Windows sürümünü gerçek bir Windows makinesinde açıp çalıştığını doğrular.
+
+## Lisans
+
+[MIT](LICENSE). Üçüncü taraf bileşenler için [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Futuretea adı ve "F" işareti Futuretea'ye aittir ve lisans kapsamında değildir.

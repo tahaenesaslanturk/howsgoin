@@ -13,7 +13,7 @@ struct PasswordView: View {
 
     private var title: String {
         switch mode {
-        case .create: "WhatsLock şifresi belirle"
+        case .create: "HowsGoin şifresi belirle"
         case .change: "Şifreyi değiştir"
         case .reset: "Yeni şifre belirle"
         }
@@ -22,8 +22,8 @@ struct PasswordView: View {
     private var explanation: String {
         switch mode {
         case .create: "WhatsApp kilidini açmak için kullanılacak. Kaydederken Mac şifreniz veya Touch ID ile onay istenir."
-        case .change: "Önce mevcut WhatsLock şifrenizi girin."
-        case .reset: "Mac kimliğiniz doğrulandı. Yeni bir WhatsLock şifresi belirleyin."
+        case .change: "Önce mevcut HowsGoin şifrenizi girin."
+        case .reset: "Mac kimliğiniz doğrulandı. Yeni bir HowsGoin şifresi belirleyin."
         }
     }
 
@@ -65,7 +65,7 @@ struct PasswordView: View {
             case .lockedOut(let s): error = "Çok fazla hatalı deneme. \(Int(s.rounded(.up))) sn bekleyin."
             }
         case .create:
-            Biometrics.macOwner(reason: "WhatsLock şifresini kaydetmek için") { ok in
+            Biometrics.macOwner(reason: "HowsGoin şifresini kaydetmek için") { ok in
                 if ok { store() } else { error = "Mac kimlik doğrulaması başarısız." }
             }
         case .reset:
@@ -74,7 +74,7 @@ struct PasswordView: View {
     }
 
     private func forgot() {
-        Biometrics.macOwner(reason: "WhatsLock şifresini sıfırlamak için") { ok in
+        Biometrics.macOwner(reason: "HowsGoin şifresini sıfırlamak için") { ok in
             if ok { store() } else { error = "Mac kimlik doğrulaması başarısız." }
         }
     }
@@ -149,7 +149,7 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
             Section("WhatsApp Web penceresi") {
-                Toggle("WhatsLock açılınca WhatsApp Web penceresini aç", isOn: $openWebOnLaunch)
+                Toggle("HowsGoin açılınca WhatsApp Web penceresini aç", isOn: $openWebOnLaunch)
                 Text("İlk açılışta telefondaki WhatsApp → Bağlı cihazlar → Cihaz bağla ile QR kodu okut. Oturum kalıcıdır.")
                     .font(.caption).foregroundStyle(.secondary)
             }

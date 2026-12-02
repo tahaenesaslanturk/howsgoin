@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- macOS/Linux üzerinde de Windows için derlenebilsin -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>HowsGoin</AssemblyName>
+    <RootNamespace>HowsGoin</RootNamespace>
+    <ApplicationIcon>Assets\HowsGoin.ico</ApplicationIcon>
+    <Version>2.0.0</Version>
+    <Product>HowsGoin</Product>
+    <Description>WhatsApp Web için gizlilik bulanıklığı ve kilit</Description>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Mac sürümüyle ortak sayfa betiği ve seçiciler -->
+    <EmbeddedResource Include="..\..\shared\web\bootstrap.js" LogicalName="bootstrap.js" />
+    <EmbeddedResource Include="..\..\shared\web\selectors.json" LogicalName="selectors.json" />
+    <EmbeddedResource Include="Assets\HowsGoin.ico" LogicalName="HowsGoin.ico" />
+    <EmbeddedResource Include="Assets\logo-256.png" LogicalName="logo.png" />
+  </ItemGroup>
+
+</Project>
